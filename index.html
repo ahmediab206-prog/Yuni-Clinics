@@ -4737,9 +4737,14 @@ loadData(true);
     // ── انتهاء الجلسة: أي طلب للسيرفر يرجع "انتهت الجلسة" → نافذة دخول → نفس الطلب يتبعت تاني بالتوكن الجديد
     const _yuniFetch = window.fetch.bind(window);
     let reloginWait = null;
+    const REQ_ACTIONS = ['saveSale', 'saveCollection', 'addExpense', 'addPayroll', 'addCashEntry', 'addClient', 'closeDay', 'ccSaveVisit', 'ccSavePackage', 'ccTransfer', 'bkSave'];
+    function yuniReqId() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10); }
     window.fetch = async function (input, init) {
       const url = typeof input === 'string' ? input : (input && input.url) || '';
       if (!SCRIPT_URL || url.indexOf(SCRIPT_URL) !== 0) return _yuniFetch(input, init);
+      if (init && typeof init.body === 'string' && init.body.indexOf('"reqId"') === -1) {
+        try { const b = JSON.parse(init.body); if (b && REQ_ACTIONS.indexOf(b.action) !== -1) { b.reqId = yuniReqId(); init = Object.assign({}, init, { body: JSON.stringify(b) }); } } catch (_) {}
+      }
       const res = await _yuniFetch(input, init);
       let data = null;
       try { data = await res.clone().json(); } catch (_) { return res; }
@@ -5873,6 +5878,7 @@ loadData(true);
     }
 
     function clearAllForm() {
+      saleReqId = null;
       Object.keys(SALE_LAST_STAFF).forEach(k => delete SALE_LAST_STAFF[k]);   // الفاتورة الجديدة متاخدش موظف الفاتورة اللي فاتت
       form.reset();
       setTodayAsDefaultDate();
@@ -6046,11 +6052,13 @@ loadData(true);
       doSubmitSale(payload, null);
     });
 
+    let saleReqId = null, collReqId = null;   // كود الفاتورة — بيتغير بس بعد ما تتحفظ
     function doSubmitSale(payload, overridePassword) {
       const submitBtn = document.getElementById('submitBtn');
       submitBtn.disabled = true;
       submitBtn.innerText = "جاري الحفظ والتسجيل...";
-      const body = {...payload, token: sessionStorage.getItem('yuni_token'), action: 'saveSale'};
+      if (!saleReqId) saleReqId = yuniReqId();
+      const body = {...payload, token: sessionStorage.getItem('yuni_token'), action: 'saveSale', reqId: saleReqId};
       if (overridePassword) body.overridePassword = overridePassword;
 
       fetch(SCRIPT_URL, {
@@ -6064,7 +6072,7 @@ loadData(true);
         submitBtn.innerText = "تسجيل وحفظ العملية";
         if (data.status === "success") {
           salesMasterData = []; clientBalCache = {}; // إعادة تعيين الكاش عشان الرصيد يتحسب من جديد بعد الحفظ
-          alert("تم حفظ العملية بنجاح!");
+          alert(data.dup ? data.message : "تم حفظ العملية بنجاح!" + (data.invoiceNum ? " — فاتورة رقم " + data.invoiceNum : ""));
           clearAllForm();
         } else if (data.needsPassword) {
           openMasterPasswordModal(function(masterPass) { doSubmitSale(payload, masterPass); });
@@ -6076,7 +6084,7 @@ loadData(true);
         console.error(err);
         submitBtn.disabled = false;
         submitBtn.innerText = "تسجيل وحفظ العملية";
-        alert("تعذر الاتصال بالسيرفر لحفظ العملية!");
+        alert("النت قطع قبل ما يوصل رد السيرفر — مش متأكدين إن الفاتورة اتحفظت.\nدوس حفظ تاني: لو كانت اتحفظت مش هتتكرر.");
       });
     }
 
@@ -6170,7 +6178,8 @@ loadData(true);
       const opType = (payload.data && payload.data.paymentLabel) ? payload.data.paymentLabel.replace('Payment ', '') : 'التحصيل';
       collectionSubmitBtn.disabled = true;
       collectionSubmitBtn.innerText = "جاري تسجيل " + opType + "...";
-      const body = {...payload, token: sessionStorage.getItem('yuni_token'), action: 'saveCollection'};
+      if (!collReqId) collReqId = yuniReqId();
+      const body = {...payload, token: sessionStorage.getItem('yuni_token'), action: 'saveCollection', reqId: collReqId};
       if (overridePassword) body.overridePassword = overridePassword;
 
       fetch(SCRIPT_URL, {
@@ -6184,7 +6193,7 @@ loadData(true);
         collectionSubmitBtn.disabled = false;
         collectionSubmitBtn.innerText = "تسجيل " + selectedType;
         if (data.status === "success") {
-          alert("✅ تم تسجيل " + opType + " بنجاح!");
+          alert(data.dup ? data.message : "✅ تم تسجيل " + opType + " بنجاح!");
           clearCollectionForm();
         } else if (data.needsPassword) {
           openMasterPasswordModal(function(masterPass) { doSubmitCollection(payload, masterPass); });
@@ -6197,7 +6206,7 @@ loadData(true);
         const selectedType2 = document.querySelector('input[name="collectionType"]:checked') ? document.querySelector('input[name="collectionType"]:checked').value : opType;
         collectionSubmitBtn.disabled = false;
         collectionSubmitBtn.innerText = "تسجيل " + selectedType2;
-        alert("تعذر الاتصال بالسيرفر لتسجيل " + opType + "!");
+        alert("النت قطع قبل ما يوصل رد السيرفر — مش متأكدين إن " + opType + " اتسجل.\nدوس تسجيل تاني: لو كان اتسجل مش هيتكرر.");
       });
     }
 
@@ -6210,6 +6219,7 @@ loadData(true);
     }
 
     function clearCollectionForm() {
+      collReqId = null;
       collectionForm.reset();
       document.getElementById('collectionsClientIdHidden').value = '';
       document.getElementById('collectionsClientNameHidden').value = '';
