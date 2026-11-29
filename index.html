@@ -532,6 +532,12 @@
   .cx-t-Advance { background:#EDE9FF; color:#4B32C3; }
   .cx-del { border: 1px solid #F3C3BF; background: #FFF4F3; color: #C5221F; border-radius: 7px; width: 30px; height: 28px; cursor: pointer; }
   .cx-del:hover { background: #FDECEA; }
+  .cx-edit { border: 1px solid #E3D6A8; background: #FFFBEF; color: #8A6D1E; border-radius: 7px; width: 30px; height: 28px; cursor: pointer; margin-left: 4px; }
+  .cx-edit:hover { background: #FBF3D9; }
+  .cx-sort th[data-k] { cursor: pointer; user-select: none; white-space: nowrap; }
+  .cx-sort th[data-k]:hover { background: rgba(0,0,0,.04); }
+  .cx-sort th .cx-ar { font-size: 10px; opacity: .35; margin-right: 4px; }
+  .cx-sort th.on .cx-ar { opacity: 1; color: var(--gold-accent); }
   .cx-lock { color: #C9BFA6; font-size: 12px; }
   .cx-t-Transfer { background:#FFF3CD; color:#7A4F00; } .cx-t-Adjustment { background:#EEE; color:#444; }
   .cx-ledger-foot { margin-top:10px; background:#FAF8F5; border:1px solid var(--border-color); border-radius:10px; padding:11px 14px; display:flex; gap:22px; flex-wrap:wrap; font-size:13px; font-weight:700; }
@@ -3710,8 +3716,8 @@ loadData(true);
         <div class="cx-section">
           <h3 class="cx-section-title"><i class="fas fa-user-shield"></i> أرصدة النقدي: الخزنة والعهد</h3>
           <div class="table-container" style="max-height:340px;">
-            <table>
-              <thead><tr><th>الجهة</th><th>إجمالي داخل</th><th>إجمالي خارج</th><th>الرصيد الحالي</th></tr></thead>
+            <table class="cx-sort" id="cxCustodyTable">
+              <thead><tr><th data-k="name" onclick="cxSortCustody('name')">الجهة<i class="fas fa-sort cx-ar"></i></th><th data-k="inAmt" onclick="cxSortCustody('inAmt')">إجمالي داخل<i class="fas fa-sort cx-ar"></i></th><th data-k="outAmt" onclick="cxSortCustody('outAmt')">إجمالي خارج<i class="fas fa-sort cx-ar"></i></th><th data-k="bal" onclick="cxSortCustody('bal')">الرصيد الحالي<i class="fas fa-sort cx-ar"></i></th></tr></thead>
               <tbody id="cxCustodyBody"><tr><td colspan="4" class="cx-empty">-</td></tr></tbody>
             </table>
           </div>
@@ -9920,9 +9926,26 @@ loadData(true);
       document.getElementById('cxSub_Cash').textContent = 'الخزنة ' + cxFmt(safe) + ' · العهد ' + cxFmt(cxBalances.methods.Cash.bal - safe);
     }
 
+    // ترتيب جدول الخزنة والعهد: دوسة على أي عمود ترتب بيه — تاني دوسة تعكس — تالت دوسة ترجع الترتيب الأصلي
+    let cxCustSort = { k: '', dir: 1 };
+    function cxSortCustody(k) {
+      if (cxCustSort.k !== k) cxCustSort = { k: k, dir: k === 'name' ? 1 : -1 };
+      else if (cxCustSort.dir === (k === 'name' ? 1 : -1)) cxCustSort.dir = -cxCustSort.dir;
+      else cxCustSort = { k: '', dir: 1 };
+      cxRenderCustody();
+    }
     function cxRenderCustody() {
       const tbody = document.getElementById('cxCustodyBody');
       const names = cxCustodianNames().filter(n => cxBalances.custody[n]);
+      if (cxCustSort.k) {
+        const k = cxCustSort.k, d = cxCustSort.dir;
+        names.sort((a, b) => k === 'name' ? d * cxCustodyLabel(a).localeCompare(cxCustodyLabel(b), 'ar') : d * (cxBalances.custody[a][k] - cxBalances.custody[b][k]));
+      }
+      document.querySelectorAll('#cxCustodyTable th[data-k]').forEach(th => {
+        const on = th.getAttribute('data-k') === cxCustSort.k;
+        th.classList.toggle('on', on);
+        th.querySelector('.cx-ar').className = 'fas cx-ar ' + (!on ? 'fa-sort' : (cxCustSort.k === 'name' ? (cxCustSort.dir > 0 ? 'fa-sort-alpha-down' : 'fa-sort-alpha-up') : (cxCustSort.dir > 0 ? 'fa-sort-amount-up' : 'fa-sort-amount-down')));
+      });
       if (!names.length) { tbody.innerHTML = '<tr><td colspan="4" class="cx-empty">لا توجد حركات نقدية بعد. ابدأ بتسجيل رصيد أول المدة.</td></tr>'; return; }
       let html = '', tIn = 0, tOut = 0, tBal = 0;
       names.forEach(n => {
@@ -10027,7 +10050,8 @@ loadData(true);
           + '<td>' + cxEsc(r.source) + '</td>'
           + '<td>' + cxEsc(r.ref || '-') + '</td>'
           + '<td style="color:#777;">' + cxEsc(r.user) + '</td>'
-          + '<td>' + (r.source === 'نقدية' && can('Cash', 'delete') ? '<button type="button" class="cx-del" title="حذف الحركة' + (r.type === 'Transfer' ? ' (بسطرينها)' : '') + '" onclick="cxDeleteEntry(' + cxNum(r.num) + ')"><i class="fas fa-trash-alt"></i></button>'
+          + '<td style="white-space:nowrap;">' + (r.source === 'نقدية' && can('Cash', 'edit') ? '<button type="button" class="cx-edit" title="تعديل الحركة' + (r.type === 'Transfer' ? ' (بسطرينها)' : '') + '" onclick="cxOpenModal(\'' + cxEsc(r.type) + '\',' + cxNum(r.num) + ')"><i class="fas fa-pen"></i></button>' : '')
+          + (r.source === 'نقدية' && can('Cash', 'delete') ? '<button type="button" class="cx-del" title="حذف الحركة' + (r.type === 'Transfer' ? ' (بسطرينها)' : '') + '" onclick="cxDeleteEntry(' + cxNum(r.num) + ')"><i class="fas fa-trash-alt"></i></button>'
             : (r.source !== 'نقدية' && can('Cash', 'delete') ? '<span class="cx-lock" title="بتتحذف من شاشة ' + cxEsc(r.source) + ' (الفاتورة/المصروف نفسه)"><i class="fas fa-lock"></i></span>' : '')) + '</td></tr>';
       });
       tbody.innerHTML = html;
@@ -10075,9 +10099,10 @@ loadData(true);
       return { method, custodian, bal, label: method === 'Cash' ? cxCustodyLabel(custodian) : CX_METHOD_LABELS[method] };
     }
 
-    let cxModalType = '';
-    function cxOpenModal(type) {
-      if (!can('Cash', 'add')) return;
+    let cxModalType = '', cxEditNum = 0, cxEditOld = null;
+    function cxOpenModal(type, editNum) {
+      cxEditNum = editNum || 0; cxEditOld = null;
+      if (!can('Cash', cxEditNum ? 'edit' : 'add')) return;
       cxModalType = type;
       const titles = { Opening:'<i class="fas fa-flag" style="color:var(--gold-accent);"></i> رصيد أول المدة', Transfer:'<i class="fas fa-exchange-alt" style="color:var(--gold-accent);"></i> تحويل / تسليم', Adjustment:'<i class="fas fa-sliders-h" style="color:var(--gold-accent);"></i> تسوية' };
       const hints = {
@@ -10101,10 +10126,28 @@ loadData(true);
       document.getElementById('cxMDirWrap').style.display = type === 'Adjustment' ? '' : 'none';
       document.getElementById('cxMStatementLabel').textContent = type === 'Adjustment' ? 'البيان (سبب التسوية)' : 'البيان (اختياري)';
       document.getElementById('cxMError').style.display = 'none';
+      if (cxEditNum) {
+        const rows = cxRows.filter(r => cxNum(r.num) === cxEditNum && r.source === 'نقدية');
+        if (!rows.length) return;
+        const acc = r => r.method + '::' + (r.method === 'Cash' ? r.custodian : '');
+        const outR = rows.find(r => r.outAmt > 0), inR = rows.find(r => r.inAmt > 0), r0 = rows[0];
+        const amt = type === 'Transfer' ? (outR ? outR.outAmt : inR.inAmt) : (r0.inAmt || r0.outAmt);
+        cxEditOld = { date: r0.date, amount: amt, from: outR ? acc(outR) : '', to: inR ? acc(inR) : '', acc: acc(r0) };
+        document.getElementById('cxModalTitle').innerHTML = '<i class="fas fa-pen" style="color:var(--gold-accent);"></i> تعديل حركة رقم ' + cxEditNum + ' — ' + cxEsc(CX_TYPE_LABELS[type] || type);
+        document.getElementById('cxModalHint').textContent = type === 'Transfer' ? 'التعديل بيغيّر السطرين مع بعض (الخارج من المُسلِّم والداخل للمُستلِم).' : 'عدّل البيانات واحفظ — الحركة بتفضل بنفس رقمها.';
+        document.getElementById('cxMDate').value = r0.date;
+        document.getElementById('cxMAmount').value = amt;
+        // البيان التلقائي "تحويل من ... إلى ..." بيتكتب من جديد لو غيرت الحسابات
+        document.getElementById('cxMStatement').value = (type === 'Transfer' && /^تحويل من .* إلى /.test(r0.statement)) || (type === 'Opening' && r0.statement === 'رصيد أول المدة') ? '' : r0.statement;
+        const setSel = (id, v) => { const el = document.getElementById(id); if (v && ![...el.options].some(o => o.value === v)) { const o = document.createElement('option'); o.value = v; o.textContent = v.replace(/::$/, '').replace('Cash::', 'عهدة '); el.insertBefore(o, el.options[1] || null); } el.value = v; };
+        if (type === 'Transfer') { setSel('cxMFrom', cxEditOld.from); setSel('cxMTo', cxEditOld.to); }
+        else { setSel('cxMAccount', cxEditOld.acc); if (type === 'Adjustment') document.getElementById('cxMDir').value = r0.inAmt > 0 ? 'in' : 'out'; }
+      }
       document.getElementById('cxModal').classList.add('active');
     }
     function cxCloseModal() { document.getElementById('cxModal').classList.remove('active'); }
 
+    let cxSavePass = '';
     async function cxSave() {
       const errEl = document.getElementById('cxMError');
       const fail = msg => { errEl.textContent = msg; errEl.style.display = 'block'; };
@@ -10113,7 +10156,8 @@ loadData(true);
       const amount = cxNum(document.getElementById('cxMAmount').value);
       const statement = document.getElementById('cxMStatement').value.trim();
       if (!entryDate) return fail('يرجى تحديد التاريخ.');
-      const payload = { action:'addCashEntry', type:cxModalType, entryDate, amount, statement };
+      const payload = { action: cxEditNum ? 'editCashEntry' : 'addCashEntry', type:cxModalType, entryDate, amount, statement };
+      if (cxEditNum) payload.num = cxEditNum;
 
       if (cxModalType === 'Transfer') {
         const from = cxParseAccount(document.getElementById('cxMFrom').value);
@@ -10122,7 +10166,8 @@ loadData(true);
         if (!to) return fail('يرجى اختيار المُستلِم.');
         if (from.method === to.method && from.custodian === to.custodian) return fail('لا يمكن التحويل لنفس الحساب.');
         if (!(amount > 0)) return fail('يرجى إدخال مبلغ أكبر من صفر.');
-        if (amount > from.bal + 0.001 && !window.confirm('المبلغ (' + cxFmt(amount) + ') أكبر من رصيد ' + from.label + ' الحالي (' + cxFmt(from.bal) + ').\nهل تريد المتابعة؟')) return;
+        const fromBal = from.bal + (cxEditOld && cxEditOld.from === document.getElementById('cxMFrom').value ? cxEditOld.amount : 0);   // في التعديل: المبلغ القديم راجع للمُسلِّم
+        if (amount > fromBal + 0.001 && !window.confirm('المبلغ (' + cxFmt(amount) + ') أكبر من رصيد ' + from.label + ' الحالي (' + cxFmt(fromBal) + ').\nهل تريد المتابعة؟')) return;
         payload.fromMethod = from.method; payload.fromCustodian = from.custodian;
         payload.toMethod = to.method; payload.toCustodian = to.custodian;
       } else {
@@ -10136,12 +10181,19 @@ loadData(true);
         }
       }
 
+      // تعديل حركة تاريخها (القديم أو الجديد) أقدم من أمس → الباسورد الخاص
+      if (cxEditNum && !cxSavePass && (!isDateAllowed(cxEditOld.date) || !isDateAllowed(entryDate))) {
+        openMasterPasswordModal(pass => { cxSavePass = pass; cxSave(); });
+        return;
+      }
+      if (cxSavePass) { payload.overridePassword = cxSavePass; cxSavePass = ''; }
       const btn = document.getElementById('cxMSave');
       const original = btn.innerHTML;
       btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
       try {
         const res = await (await apiPost(payload)).json();
         if (res.status !== 'success') throw new Error(res.message || 'تعذر الحفظ');
+        if (cxEditNum && typeof toast === 'function') toast(res.message);
         cxCloseModal();
         await cxLoad();
       } catch (e) {
