@@ -952,7 +952,7 @@
     .svx .cc-searchrow .cc-search { flex: 1; }
     .svx .cc-searchrow > .btn { height: 49px; }
     .svx .cc-daybar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
-    .svx .cc-daypick { display: flex; gap: 6px; align-items: center; }
+    .svx .cc-daypick { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
     .svx .cc-daypick input { padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--border-color); font-family: inherit; }
     .svx .cc-stats .st.warn { background: #FFF8E6; border-color: #E8DCC0; }
     .svx .cc-grps { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
@@ -2850,6 +2850,7 @@ loadData(true);
                   <tr>
                     <th style="width:36px;"></th>
                     <th>الخدمة</th>
+                    <th style="min-width:120px;">الإقناع</th>
                     <th style="min-width:130px;">الموظف / الطبيب</th>
                     <th style="width:70px; text-align:center;">الكمية</th>
                     <th style="width:80px; text-align:center;">سعر الوحدة</th>
@@ -3881,6 +3882,29 @@ loadData(true);
     </div>
   </div>
 
+  <!-- Modal تعديل المصروف -->
+  <div id="editExpenseModal" class="modal-overlay-generic" style="z-index:10005;">
+    <div class="modal-card-generic" style="max-width:460px;">
+      <h3 id="eeTitle">تعديل المصروف</h3>
+      <div class="modal-fields">
+        <div class="cx-field"><label>التاريخ</label><input type="date" id="eeDate"></div>
+        <div class="cx-field"><label>البيان</label><input type="text" id="eeDesc"></div>
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px;">
+          <div class="cx-field"><label>نقدي</label><input type="number" id="eeCash" min="0" step="0.01" placeholder="0" oninput="eeTotal()"></div>
+          <div class="cx-field"><label>محفظة</label><input type="number" id="eeWallet" min="0" step="0.01" placeholder="0" oninput="eeTotal()"></div>
+          <div class="cx-field"><label>InstaPay</label><input type="number" id="eeInsta" min="0" step="0.01" placeholder="0" oninput="eeTotal()"></div>
+          <div class="cx-field"><label>POS</label><input type="number" id="eePOS" min="0" step="0.01" placeholder="0" oninput="eeTotal()"></div>
+        </div>
+        <div class="cx-hint">الإجمالي: <b id="eeTotalTxt">0.00</b> ج.م — النقدي بيتخصم من نفس العهدة اللي اتصرف منها قبل كده.</div>
+        <div class="modal-error-msg" id="eeError"></div>
+        <div class="modal-actions-row">
+          <button class="submit-btn" style="flex:2;" id="eeSave" onclick="eeSave()"><i class="fas fa-save"></i> حفظ التعديل</button>
+          <button class="reset-btn" style="flex:1;" onclick="document.getElementById('editExpenseModal').classList.remove('active')">إلغاء</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal تأكيد حذف المصروف -->
   <div id="deleteExpenseOverlay" class="delete-confirm-overlay" onclick="if(event.target===this)closeDeleteExpenseModal()">
     <div class="delete-confirm-card">
@@ -4086,6 +4110,7 @@ loadData(true);
             <thead>
               <tr>
                 <th>اسم الخدمة</th>
+                <th style="width:110px;">الإقناع</th>
                 <th style="width:110px;">الموظف / الطبيب</th>
                 <th style="width:62px;">الكمية</th>
                 <th style="width:82px;">السعر</th>
@@ -5449,6 +5474,13 @@ loadData(true);
         }
       });
 
+      // كل الموظفين الشغالين (لعمود الإقناع) — متجمعين بالوظيفة
+      allEmployeesList = [];
+      data.forEach(item => {
+        if (!empActive(item)) return;
+        const nm = String(item['Employee Name'] || item['اسم الموظف'] || '').trim(), jb = String(item['Employee Job'] || item['الوظيفة'] || '').trim();
+        if (nm && !allEmployeesList.some(e => e.name === nm)) allEmployeesList.push({ name: nm, job: jb || 'بدون وظيفة' });
+      });
       // حفظ الأسماء عالمياً — مرتبة أبجدياً
       allDoctors     = [...new Set(doctors)].sort((a, b) => a.localeCompare(b, 'ar'));
       allSpecialists = [...new Set(specialists)].sort((a, b) => a.localeCompare(b, 'ar'));
@@ -5529,6 +5561,20 @@ loadData(true);
       return allDoctors.indexOf(name) !== -1 ? 'doctor' : allSpecialists.indexOf(name) !== -1 ? 'specialist' : '';
     }
     // options لـ select الموظف: موظفين التخصص بس (+ الاسم المختار قبل كده لو مش منهم — فواتير قديمة)
+    let allEmployeesList = [];
+    // قايمة الإقناع: كل الموظفين متجمعين بالوظيفة
+    function persuasionOptions(selected) {
+      const o = v => escCart(v);
+      const groups = {};
+      allEmployeesList.forEach(e => { (groups[e.job] = groups[e.job] || []).push(e.name); });
+      let html = '<option value="">— بدون —</option>';
+      Object.keys(groups).sort((a, b) => a.localeCompare(b, 'ar')).forEach(j => {
+        html += '<optgroup label="' + o(j) + '">' + groups[j].sort((a, b) => a.localeCompare(b, 'ar')).map(n => '<option value="' + o(n) + '"' + (n === selected ? ' selected' : '') + '>' + o(n) + '</option>').join('') + '</optgroup>';
+      });
+      if (selected && !allEmployeesList.some(e => e.name === selected)) html += '<option value="' + o(selected) + '" selected>' + o(selected) + '</option>';
+      return html;
+    }
+    function cartPickPers(name, v) { const it = cartItems.get(name); if (it) { it.persuasion = v; cartItems.set(name, it); } }
     function staffOptionsFor(specName, selected, emptyLabel) {
       const st = specStaff(specName);
       const o = v => escCart(v);
@@ -5771,7 +5817,7 @@ loadData(true);
           let bt = 0; cartItems.forEach(x => { if (x.inBundle && x.bundle === item.bundle) bt += (x.price * x.qty) + x.lineExtra - x.lineDiscount; });
           html += `<tr data-name="${escCart(name)}" class="bd-head-row">
             <td style="text-align:center;"><button type="button" class="cart-remove-btn" onclick="removeCartItem('${escCart(name)}')" title="شيل الباكدج كله"><i class="fas fa-times-circle"></i></button></td>
-            <td colspan="6" style="font-weight:800;"><i class="fas fa-gift" style="color:var(--gold-accent);"></i> ${escCart(name)} <span class="bd-tag">باكدج — سعر السطر 0 والأصناف تحته</span></td>
+            <td colspan="7" style="font-weight:800;"><i class="fas fa-gift" style="color:var(--gold-accent);"></i> ${escCart(name)} <span class="bd-tag">باكدج — سعر السطر 0 والأصناف تحته</span></td>
             <td class="cart-line-total">${bt.toFixed(2)} ج.م</td></tr>`;
           return;
         }
@@ -5779,6 +5825,7 @@ loadData(true);
           html += `<tr data-name="${escCart(name)}" class="bd-item-row">
             <td></td>
             <td style="font-weight:600;"><i class="fas fa-level-up-alt fa-rotate-90" style="color:#C9BFA6; margin-left:4px;"></i> ${escCart(item.name)}<span class="cart-spec">${escCart(specLabel(item.speciality))}</span></td>
+            <td><select class="cart-adj-input" style="width:100%;min-width:110px;padding:5px 7px;" onchange="cartPickPers('${escCart(name)}', this.value)">${persuasionOptions(item.persuasion || '')}</select></td>
             <td><select class="cart-adj-input" style="width:100%;min-width:120px;padding:5px 7px;" onchange="cartPickStaff('${escCart(name)}', this); if(this.value){this.style.border='';this.style.background='';}">${staffOptionsFor(item.speciality, item.staffName)}</select></td>
             <td style="text-align:center;">${item.qty}</td>
             <td style="text-align:center; color:#555;">${item.price.toFixed(2)}</td>
@@ -5794,6 +5841,7 @@ loadData(true);
             </button>
           </td>
           <td style="font-weight:600;">${escCart(name)}<span class="cart-spec">${escCart(specLabel(item.speciality))}</span></td>
+          <td><select class="cart-adj-input" style="width:100%;min-width:110px;padding:5px 7px;" onchange="cartPickPers('${escCart(name)}', this.value)">${persuasionOptions(item.persuasion || '')}</select></td>
           <td>
             <select class="cart-adj-input" style="width:100%;min-width:120px;padding:5px 7px;"
               onchange="cartPickStaff('${escCart(name)}', this); if(this.value){this.style.border='';this.style.background='';}" >
@@ -5996,6 +6044,7 @@ loadData(true);
           lineDiscount: item.lineDiscount,
           lineExtra:    item.lineExtra,
           staffName:    item.staffName || '',
+          persuasion:   item.isBundle ? '' : (item.persuasion || ''),
           staffType:    isDoc ? 'doctor' : isSpec ? 'specialist' : '',
           speciality:   item.speciality || '',
           category:     item.category   || '',
@@ -6026,14 +6075,14 @@ loadData(true);
           const nameCell = tr.getAttribute('data-name');
           const missingItem = missingStaff.find(s => s.name === nameCell || (s.bundle && s.bundle + ' › ' + s.name === nameCell));
           if (missingItem) {
-            const sel = tr.querySelector('select');
+            const sel = tr.querySelector('td:nth-child(4) select');   // عمود الموظف (التالت عمود الإقناع)
             if (sel) {
               sel.style.border = '2px solid #C5221F';
               sel.style.background = '#fff0f0';
             }
           }
         });
-        const firstSel = document.querySelector('#cartBody tr select:not([value])');
+        const firstSel = document.querySelector('#cartBody tr td:nth-child(4) select[style*="C5221F"]');
         if (firstSel) firstSel.scrollIntoView({ behavior: 'smooth', block: 'center' });
         const names = missingStaff.map(s => '• ' + s.name).join('\n');
         alert('يرجى تحديد الطبيب أو المتخصص لكل خدمة قبل الحفظ:\n\n' + names);
@@ -6486,13 +6535,15 @@ loadData(true);
 
     function renderExpensesTable(data) {
       const tbody = document.getElementById('expensesTableBody');
-      const canDeleteExp = can('Expenses', 'delete');
+      const canDeleteExp = can('Expenses', 'delete'), canEditExp = can('Expenses', 'edit');
+      const showAct = canDeleteExp || canEditExp;
 
-      // إظهار/إخفاء عمود الحذف
-      document.getElementById('expDeleteColHeader').style.display = canDeleteExp ? '' : 'none';
-      document.getElementById('foot_exp_del').style.display = canDeleteExp ? '' : 'none';
+      // إظهار/إخفاء عمود التعديل والحذف
+      document.getElementById('expDeleteColHeader').style.display = showAct ? '' : 'none';
+      document.getElementById('expDeleteColHeader').style.width = (canDeleteExp && canEditExp) ? '76px' : '40px';
+      document.getElementById('foot_exp_del').style.display = showAct ? '' : 'none';
 
-      const colSpan = canDeleteExp ? 7 : 6;
+      const colSpan = showAct ? 7 : 6;
 
       if (data.length === 0) {
         tbody.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; color:#999;">لا توجد نتائج مطابقة</td></tr>`;
@@ -6519,15 +6570,16 @@ loadData(true);
           if (numStr !== '') seenExpNums.add(numStr);
 
           let delCell = '';
-          if (canDeleteExp) {
+          if (showAct) {
             if (isFirst) {
               const total = (expTotals[numStr] || 0).toFixed(2);
               const expDate = expDates[numStr] || row.exp_date;
-              delCell = `<td style="text-align:center; padding:6px 4px;">
-                <button class="delete-invoice-btn" title="حذف مصروف رقم ${numStr}"
+              delCell = `<td style="text-align:center; padding:6px 4px; white-space:nowrap;">
+                ${canEditExp ? `<button class="cx-edit" title="تعديل مصروف رقم ${numStr}" onclick="openEditExpense('${numStr}')"><i class="fas fa-pen"></i></button>` : ''}
+                ${canDeleteExp ? `<button class="delete-invoice-btn" title="حذف مصروف رقم ${numStr}"
                   onclick="openDeleteExpenseModal('${numStr}', '${(row.exp_statement||'').replace(/'/g,"\\'")}', ${total}, '${expDate}')">
                   <i class="fas fa-times-circle"></i>
-                </button>
+                </button>` : ''}
               </td>`;
             } else {
               delCell = `<td></td>`;
@@ -7768,6 +7820,53 @@ loadData(true);
       if (needsPassword) setTimeout(() => passInput.focus(), 100);
     }
 
+    // ── تعديل مصروف
+    let eeNum = '', eeOldDate = '', eePass = '';
+    function eeTotal() {
+      const t = ['eeCash', 'eeWallet', 'eeInsta', 'eePOS'].reduce((s, id) => s + (parseFloat(document.getElementById(id).value) || 0), 0);
+      document.getElementById('eeTotalTxt').innerText = t.toFixed(2);
+      return t;
+    }
+    function openEditExpense(num) {
+      if (!can('Expenses', 'edit')) return;
+      const rows = expensesMasterData.filter(r => String(r['Num']) === String(num));
+      if (!rows.length) return;
+      eeNum = String(num); eePass = '';
+      const d = String(rows[0]['Expense Date'] || '').slice(0, 10);
+      eeOldDate = d;
+      document.getElementById('eeTitle').innerHTML = '<i class="fas fa-pen" style="color:var(--gold-accent);"></i> تعديل مصروف رقم ' + num;
+      document.getElementById('eeDate').value = d;
+      document.getElementById('eeDesc').value = String(rows[0]['Statement'] || '');
+      const amt = m => rows.filter(r => String(r['Payment Method']) === m).reduce((s, r) => s + (parseFloat(r['Net Total']) || 0), 0);
+      [['eeCash', 'Cash'], ['eeWallet', 'Wallet'], ['eeInsta', 'InstaPay'], ['eePOS', 'POS']].forEach(([id, m]) => { const v = amt(m); document.getElementById(id).value = v ? v : ''; });
+      eeTotal();
+      document.getElementById('eeError').style.display = 'none';
+      const b = document.getElementById('eeSave'); b.disabled = false; b.innerHTML = '<i class="fas fa-save"></i> حفظ التعديل';
+      document.getElementById('editExpenseModal').classList.add('active');
+    }
+    async function eeSave() {
+      const err = document.getElementById('eeError');
+      const fail = m => { err.innerText = m; err.style.display = 'block'; };
+      const date = document.getElementById('eeDate').value, desc = document.getElementById('eeDesc').value.trim();
+      if (!date) return fail('يرجى تحديد التاريخ.');
+      if (!desc) return fail('يرجى إدخال البيان.');
+      if (eeTotal() <= 0) return fail('يرجى إدخال مبلغ واحد على الأقل.');
+      if (!eePass && (!isDateAllowed(eeOldDate) || !isDateAllowed(date))) { openMasterPasswordModal(p => { eePass = p; eeSave(); }); return; }
+      const v = id => parseFloat(document.getElementById(id).value) || 0;
+      const payload = { action: 'editExpense', expenseNum: eeNum, date: date, description: desc, cash: v('eeCash'), wallet: v('eeWallet'), instaPay: v('eeInsta'), pos: v('eePOS') };
+      if (eePass) payload.overridePassword = eePass;
+      const b = document.getElementById('eeSave'); b.disabled = true; b.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
+      try {
+        const res = await (await apiPost(payload)).json();
+        if (res.status !== 'success') { eePass = ''; throw new Error(res.message || 'تعذر الحفظ'); }
+        document.getElementById('editExpenseModal').classList.remove('active');
+        alert('✅ ' + res.message);
+        fetchExpensesData();
+      } catch (e) {
+        fail(e.message || 'تعذر الاتصال بالسيرفر');
+        b.disabled = false; b.innerHTML = '<i class="fas fa-save"></i> حفظ التعديل';
+      }
+    }
     function closeDeleteExpenseModal() {
       pendingDeleteExpenseNum = null;
       pendingDeleteExpenseNeedsPassword = false;
@@ -9017,6 +9116,7 @@ loadData(true);
             lineDiscount: disc, lineExtra: extra,
             staffType: doctor ? 'doctor' : (spec ? 'specialist' : ''),
             staffName: doctor || spec || '',
+            persuasion: (r['Persuasion'] || '').toString(),
             speciality: speciality, category: category,
             bundle: bdl, bundleHead: !!bdl && bdl === svc
           });
@@ -9065,7 +9165,7 @@ loadData(true);
       const tbody = document.getElementById('editServicesBody');
       tbody.innerHTML = '';
       if (editServiceRows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#aaa; padding:16px;">لا توجد خدمات — اضغط "إضافة من القائمة" لإضافة خدمة جديدة</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:#aaa; padding:16px;">لا توجد خدمات — اضغط "إضافة من القائمة" لإضافة خدمة جديدة</td></tr>';
         return;
       }
       editServiceRows.forEach((row, idx) => {
@@ -9080,6 +9180,9 @@ loadData(true);
             <input type="text" value="${(row.name||'').replace(/"/g,'&quot;')}"
               style="width:100%; border:1.5px solid var(--border-color); border-radius:6px; padding:5px 8px; font-size:13px; background:#fff;"
               oninput="editServiceRows[${idx}].name = this.value;">
+          </td>
+          <td>
+            <select onchange="editServiceRows[${idx}].persuasion = this.value;" style="width:100%; border:1.5px solid var(--border-color); border-radius:6px; padding:5px 4px; font-size:12px; background:#fff; color:var(--text-color);">${persuasionOptions(row.persuasion || '')}</select>
           </td>
           <td>
             <select onchange="
@@ -12275,7 +12378,9 @@ loadData(true);
       const body = document.getElementById('ccBody');
       if (!keep || !CC.dayData) body.innerHTML = ccLoading();
       try {
-        const res = await ccGet({ action: 'clientCards', day: CC.day || ccToday() });
+        const q = { action: 'clientCards', day: CC.day || ccToday() };
+        if (CC.dayTo && CC.dayTo > q.day) q.to = CC.dayTo;
+        const res = await ccGet(q);
         if (req === CC.req) ccSetToday(res);
       } catch (e) {
         if (req === CC.req) body.innerHTML = '<div class="empty" style="color:var(--danger);">' + esc(e.message) + '</div>';
@@ -12285,13 +12390,23 @@ loadData(true);
       CC.dayData = res; CC.overview = res;
       if (res.services && res.services.length) CC.services = res.services;
       CC.isManager = !!res.isManager; if (res.today) CC.today = res.today;
-      CC.day = res.day;
+      CC.day = res.day; CC.dayTo = res.to || '';
       if (CC.view === 'today') ccRenderToday();
     }
-    function ccSetDay(v) { CC.day = v || ccToday(); ccLoadToday(); }
+    function ccSetDay(v) { CC.day = v || ccToday(); if (!v) CC.dayTo = ''; ccLoadToday(); }
+    function ccSetDayTo(v) { CC.dayTo = v || ''; ccLoadToday(); }
+    function ccSetPeriod(k) {   // اختصارات: النهارده / آخر 7 أيام / الشهر ده / الشهر اللي فات
+      const t = ccToday(), d = new Date(t + 'T00:00:00'), f = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+      if (k === 'today') { CC.day = t; CC.dayTo = ''; }
+      else if (k === 'week') { const a = new Date(d); a.setDate(a.getDate() - 6); CC.day = f(a); CC.dayTo = t; }
+      else if (k === 'month') { CC.day = t.slice(0, 8) + '01'; CC.dayTo = t; }
+      else if (k === 'last') { const a = new Date(d.getFullYear(), d.getMonth() - 1, 1), b = new Date(d.getFullYear(), d.getMonth(), 0); CC.day = f(a); CC.dayTo = f(b); }
+      ccLoadToday();
+    }
     function ccSetDaySection(s) { CC.daySection = s; ccRenderToday(); }
     function ccRenderToday() {
-      const d = CC.dayData, isToday = d.day === d.today;
+      const d = CC.dayData, rng = !!d.to, isToday = !rng && d.day === d.today;
+      const when = rng ? 'من ' + ccDate(d.day) + ' لـ ' + ccDate(d.to) : (isToday ? 'النهارده' : 'يوم ' + ccDate(d.day));
       const inSec = it => CC.daySection === 'all' || it.speciality === CC.daySection;
       const groups = d.groups.map(g => Object.assign({}, g, { items: g.items.filter(inSec) })).filter(g => g.items.length);
       const pend = groups.filter(g => g.items.some(i => i.status === 'Pending'));
@@ -12299,13 +12414,15 @@ loadData(true);
       const nPend = pend.reduce((s, g) => s + g.items.filter(i => i.status === 'Pending').length, 0);
       const nDone = groups.reduce((s, g) => s + g.items.filter(i => i.status === 'Confirmed').length, 0);
       let html = '<div class="cc-daybar"><div class="cc-chips">' + ccSections().map(s => '<button type="button" class="cc-chip' + (CC.daySection === s[0] ? ' on' : '') + '" data-s="' + esc(s[0]) + '" onclick="ccSetDaySection(this.dataset.s)">' + s[1] + '</button>').join('') + '</div>'
-        + '<div class="cc-daypick"><input type="date" id="ccDayInput" value="' + esc(d.day) + '" onchange="ccSetDay(this.value)">'
-        + (isToday ? '' : '<button type="button" class="cc-chip" onclick="ccSetDay(\'\')">النهارده</button>') + '</div></div>';
-      html += '<div class="cc-stats"><div class="st warn"><b>' + nPend + '</b><span>مستنية تأكيد</span></div><div class="st"><b>' + nDone + '</b><span>اتأكدت ' + (isToday ? 'النهارده' : ccDate(d.day)) + '</span></div></div>';
+        + '<div class="cc-daypick"><span class="cc-sub">من</span><input type="date" id="ccDayInput" value="' + esc(d.day) + '" onchange="ccSetDay(this.value)">'
+        + '<span class="cc-sub">إلى</span><input type="date" id="ccDayTo" value="' + esc(d.to || '') + '" min="' + esc(d.day) + '" onchange="ccSetDayTo(this.value)">'
+        + [['today', 'النهارده'], ['week', 'آخر 7 أيام'], ['month', 'الشهر ده'], ['last', 'الشهر اللي فات']].map(x => '<button type="button" class="cc-chip" onclick="ccSetPeriod(\'' + x[0] + '\')">' + x[1] + '</button>').join('') + '</div></div>';
+      html += '<div class="cc-stats"><div class="st warn"><b>' + nPend + '</b><span>مستنية تأكيد' + (rng ? ' في الفترة' : '') + '</span></div><div class="st"><b>' + nDone + '</b><span>اتأكدت ' + (rng ? 'في الفترة' : isToday ? 'النهارده' : ccDate(d.day)) + '</span></div>'
+        + (rng ? '<div class="st"><b>' + groups.length + '</b><span>بطاقة</span></div>' : '') + '</div>';
       html += '<div class="cc-h"><span><i class="fas fa-hourglass-half"></i> مستنية تأكيد</span></div>';
       html += pend.length ? '<div class="cc-grps">' + pend.map(ccGroupHtml).join('') + '</div>' : '<div class="cc-empty-sm"><i class="fas fa-check-circle"></i> مفيش بطاقات مستنية تأكيد</div>';
-      html += '<div class="cc-h"><span><i class="fas fa-check-double"></i> اتأكدت ' + (isToday ? 'النهارده' : 'يوم ' + ccDate(d.day)) + '</span></div>';
-      html += done.length ? '<div class="cc-grps">' + done.map(ccGroupHtml).join('') + '</div>' : '<div class="cc-empty-sm">لسه مفيش بطاقات اتأكدت' + (isToday ? ' النهارده' : '') + '</div>';
+      html += '<div class="cc-h"><span><i class="fas fa-check-double"></i> اتأكدت ' + when + '</span></div>';
+      html += done.length ? '<div class="cc-grps">' + done.map(ccGroupHtml).join('') + '</div>' : '<div class="cc-empty-sm">مفيش بطاقات اتأكدت ' + when + '</div>';
       document.getElementById('ccBody').innerHTML = html;
     }
     function ccGroupHtml(g) {
