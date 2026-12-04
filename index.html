@@ -335,6 +335,20 @@
   .bal-tab-content { display: none; }
   .bal-tab-content.active { display: block; }
 
+  /* نتيجة الأعمال */
+  .us-res-opt { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 1.5px solid var(--border-color); border-radius: 8px; background: #FAF8F5; color: var(--primary-green) !important; font-size: 13px; font-weight: 700; cursor: pointer; margin: 0 !important; }
+  .us-res-opt:has(input:checked) { background: var(--primary-green); color: #FFF !important; border-color: var(--primary-green); }
+  .wr-sub-filter { display: inline-flex; gap: 6px; margin: 0 0 12px; flex-wrap: wrap; }
+  .wr-note { font-size: 12px; color: #777; margin: -6px 0 12px; }
+  .wr-tag { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: 11px; font-weight: 700; background: var(--light-green); color: var(--primary-green); }
+  .wr-tag.neg { background: #FDECEA; color: #C5221F; }
+  .wr-tag.pos { background: #E6F4EA; color: #137333; }
+  .wr-full { display: flex; gap: 8px; flex-wrap: wrap; margin-inline-start: auto; }
+  #pageResults .balance-tabs { overflow-x: auto; }
+  #pageResults .bal-tab-btn { white-space: nowrap; }
+  #pageResults .bal-tab-btn .wr-cnt { background: var(--light-green); border-radius: 10px; padding: 0 7px; font-size: 12px; }
+  @media (max-width: 640px) { #pageResults .bal-tab-btn { padding: 10px 12px; font-size: 14px; } .wr-full { margin-inline-start: 0; } }
+
   /* Cash summary cards */
   .cash-filter-bar { display: flex; gap: 12px; align-items: flex-end; flex-wrap: wrap; margin-bottom: 20px; background: var(--light-green); padding: 16px 20px; border-radius: 14px; border: 1px solid rgba(24,66,50,0.15); }
   .cash-filter-field { display: flex; flex-direction: column; gap: 6px; }
@@ -1170,6 +1184,9 @@
           </button>
           <button class="nav-btn" id="btnPagePayroll" onclick="switchPage('pagePayroll')">
             <i class="fas fa-users-cog"></i> Payroll
+          </button>
+          <button class="nav-btn" id="btnPageResults" onclick="switchPage('pageResults')">
+            <i class="fas fa-chart-line"></i> نتيجة الأعمال
           </button>
           <button class="nav-btn" id="btnPageData" onclick="switchPage('pageData')">
             <i class="fas fa-database"></i> استعراض البيانات
@@ -3179,6 +3196,59 @@ loadData(true);
 
     <!-- الصفحة الثانية: استعراض البيانات -->
     <!-- ==================== صفحة Payroll ==================== -->
+    <!-- صفحة: نتيجة الأعمال -->
+    <div id="pageResults" class="view-page">
+      <div class="card">
+        <h2 style="color:var(--primary-green); margin-bottom:6px; font-size:20px;"><i class="fas fa-chart-line"></i> نتيجة الأعمال</h2>
+        <div class="wr-note" id="wrScopeNote" style="margin:0 0 14px;"></div>
+        <div class="cash-filter-bar">
+          <div class="cash-filter-field" id="wrEmpWrap" style="min-width:220px;">
+            <label for="wrEmp">الموظف</label>
+            <select id="wrEmp" onchange="wrLoad()"></select>
+          </div>
+          <div class="cash-filter-field"><label for="wrFrom">من</label><input type="date" id="wrFrom" onchange="wrLoad()"></div>
+          <div class="cash-filter-field"><label for="wrTo">إلى</label><input type="date" id="wrTo" onchange="wrLoad()"></div>
+          <div class="cash-filter-field">
+            <label>الفترة</label>
+            <div class="cash-period-toggle" style="flex-wrap:wrap;">
+              <button type="button" class="period-btn" data-p="month" onclick="wrPeriod('month')">الشهر ده</button>
+              <button type="button" class="period-btn" data-p="last" onclick="wrPeriod('last')">الشهر اللي فات</button>
+              <button type="button" class="period-btn" data-p="week" onclick="wrPeriod('week')">آخر 7 أيام</button>
+              <button type="button" class="period-btn" data-p="today" onclick="wrPeriod('today')">النهارده</button>
+            </div>
+          </div>
+          <div class="wr-full">
+            <button type="button" class="xp-btn xl" onclick="wrExportAll('xlsx', this)" title="الأربع تابات في ملف Excel واحد"><i class="fas fa-file-excel"></i> تقرير كامل Excel</button>
+            <button type="button" class="xp-btn pdf" onclick="wrExportAll('pdf', this)" title="الأربع تابات في PDF واحد"><i class="fas fa-file-pdf"></i> تقرير كامل PDF</button>
+          </div>
+        </div>
+        <div id="wrMsg" class="wr-note" style="display:none;"></div>
+        <div class="cash-summary-grid" id="wrCards"></div>
+        <div class="balance-tabs">
+          <button class="bal-tab-btn active" id="wrTabBtnSales" onclick="wrTab('Sales')"><i class="fas fa-receipt"></i> المبيعات <span class="wr-cnt" id="wrCntSales">0</span></button>
+          <button class="bal-tab-btn" id="wrTabBtnPers" onclick="wrTab('Pers')"><i class="fas fa-handshake"></i> الإقناعات <span class="wr-cnt" id="wrCntPers">0</span></button>
+          <button class="bal-tab-btn" id="wrTabBtnPay" onclick="wrTab('Pay')"><i class="fas fa-hand-holding-usd"></i> الخصومات والسلف والإضافي <span class="wr-cnt" id="wrCntPay">0</span></button>
+          <button class="bal-tab-btn" id="wrTabBtnBk" onclick="wrTab('Bk')"><i class="fas fa-calendar-check"></i> الحجوزات <span class="wr-cnt" id="wrCntBk">0</span></button>
+        </div>
+        <div class="bal-tab-content active" id="wrTabSales">
+          <div class="wr-sub-filter">
+            <button type="button" class="period-btn active" id="wrSalesModeStaff" onclick="wrSalesMode('staff')">اتعملت بيه (دكتور / متخصص)</button>
+            <button type="button" class="period-btn" id="wrSalesModeUser" onclick="wrSalesMode('user')">سجّلها (اليوزر)</button>
+          </div>
+          <div class="table-container"><table id="wrSalesTable"><thead><tr><th>التاريخ</th><th>الفاتورة</th><th>العميل</th><th>الخدمة</th><th>الدور</th><th>الكمية</th><th>السعر</th><th>خصم</th><th>إضافي</th><th>الصافي</th><th>الإقناع</th></tr></thead><tbody id="wrSalesBody"></tbody><tfoot id="wrSalesFoot"></tfoot></table></div>
+        </div>
+        <div class="bal-tab-content" id="wrTabPers">
+          <div class="table-container"><table id="wrPersTable"><thead><tr><th>التاريخ</th><th>الفاتورة</th><th>العميل</th><th>الخدمة</th><th>الكمية</th><th>الصافي</th><th>اتعملت بـ</th><th>سجّلها</th></tr></thead><tbody id="wrPersBody"></tbody><tfoot id="wrPersFoot"></tfoot></table></div>
+        </div>
+        <div class="bal-tab-content" id="wrTabPay">
+          <div class="table-container"><table id="wrPayTable"><thead><tr><th>التاريخ</th><th>الرقم</th><th>النوع</th><th>البيان</th><th>أيام</th><th>المبلغ</th><th>سجّلها</th></tr></thead><tbody id="wrPayBody"></tbody><tfoot id="wrPayFoot"></tfoot></table></div>
+        </div>
+        <div class="bal-tab-content" id="wrTabBk">
+          <div class="table-container"><table id="wrBkTable"><thead><tr><th>التاريخ</th><th>الميعاد</th><th>العميل</th><th>الخدمة</th><th>القسم</th><th>الدكتور / المتخصص</th><th>الحالة</th><th>علاقته بالحجز</th><th>سجّله</th></tr></thead><tbody id="wrBkBody"></tbody><tfoot id="wrBkFoot"></tfoot></table></div>
+        </div>
+      </div>
+    </div>
+
     <div id="pagePayroll" class="view-page">
       <div class="card">
         <div style="text-align: center; margin-bottom: 25px;">
@@ -4321,9 +4391,19 @@ loadData(true);
           <div class="field"><label>كلمة المرور <span id="usPassReq">*</span></label><input type="text" id="usPassword" autocomplete="off" placeholder=""><div class="hint" id="usPassHint"></div></div>
         </div>
         <div class="three">
-          <div class="field"><label>Employee ID</label><input type="text" id="usId"></div>
+          <div class="field"><label>الموظف المرتبط</label><select id="usId" onchange="usLinkHint()"></select><div class="hint" id="usLinkHint"></div></div>
           <div class="field"><label>الوظيفة</label><input type="text" id="usJob" list="usJobsList"><datalist id="usJobsList"></datalist></div>
           <div class="field"><label>القسم</label><input type="text" id="usCategory" list="usCatsList"><datalist id="usCatsList"></datalist></div>
+        </div>
+        <div class="field" id="usResWrap">
+          <label>نتيجة الأعمال تشوف</label>
+          <div class="wr-sub-filter" style="margin:0;">
+            <label class="us-res-opt"><input type="radio" name="usResMode" value="self" onchange="usResMode()"> نفسه بس</label>
+            <label class="us-res-opt"><input type="radio" name="usResMode" value="list" onchange="usResMode()"> موظفين محددين</label>
+            <label class="us-res-opt"><input type="radio" name="usResMode" value="all" onchange="usResMode()"> كل الموظفين</label>
+          </div>
+          <div id="usResList" style="display:none; margin-top:8px; border:1px solid var(--border-color); border-radius:10px; padding:8px; max-height:220px; overflow:auto; background:#FAF8F5;"></div>
+          <div class="hint">الشاشة نفسها بتتفتح من صلاحية "نتيجة الأعمال ← عرض" تحت. "نفسه" = الموظف المرتبط باليوزر.</div>
         </div>
         <div class="field">
           <label>الصلاحيات</label>
@@ -5016,6 +5096,9 @@ loadData(true);
       } else if (pageId === 'pageBookings') {
         document.getElementById('btnPageBookings').classList.add('active');
         bkOpen();
+      } else if (pageId === 'pageResults') {
+        document.getElementById('btnPageResults').classList.add('active');
+        wrInit();
       }
     }
 
@@ -5318,7 +5401,7 @@ loadData(true);
     }
 
     let authUser = null;
-    const PAGE_TABS = {pageAdd:'Sales', pageCollections:'Collect', pageClients:'ClientCards', pageBookings:'Bookings', pageItems:'Items', pageSpecs:'Specialities', pageExpenses:'Expenses', pagePayroll:'Payroll', pageData:'Transactions', pageLogs:'Logs', pageBalances:'Balances', pageServices:'Services', pageCash:'Cash', pagePrices:'PriceList', pageManage:'Catalog', pageUsers:'Users'};
+    const PAGE_TABS = {pageAdd:'Sales', pageCollections:'Collect', pageClients:'ClientCards', pageBookings:'Bookings', pageItems:'Items', pageSpecs:'Specialities', pageExpenses:'Expenses', pagePayroll:'Payroll', pageResults:'Results', pageData:'Transactions', pageLogs:'Logs', pageBalances:'Balances', pageServices:'Services', pageCash:'Cash', pagePrices:'PriceList', pageManage:'Catalog', pageUsers:'Users'};
     function can(tab, action) {
       const p = authUser && authUser.permissions[tab];
       return !!(p && p.view === true && p[action] === true);
@@ -5391,7 +5474,7 @@ loadData(true);
       document.getElementById('mainHeader').style.display = 'flex';
       document.getElementById('currentUserDisplay').innerText = user.name;
       document.querySelectorAll('.view-page, .nav-btn').forEach(el => el.classList.remove('active'));
-      const buttons = {pageAdd:'btnPageAdd',pageCollections:'btnPageCollections',pageClients:'btnPageClients',pageBookings:'btnPageBookings',pageItems:'btnPageItems',pageSpecs:'btnPageSpecs',pageExpenses:'btnPageExpenses',pagePayroll:'btnPagePayroll',pageData:'btnPageData',pageLogs:'btnPageLogs',pageBalances:'btnPageBalances',pageServices:'btnPageServices',pageCash:'btnPageCash',pagePrices:'btnPagePrices',pageManage:'btnPageManage',pageUsers:'btnPageUsers'};
+      const buttons = {pageAdd:'btnPageAdd',pageCollections:'btnPageCollections',pageClients:'btnPageClients',pageBookings:'btnPageBookings',pageItems:'btnPageItems',pageSpecs:'btnPageSpecs',pageExpenses:'btnPageExpenses',pagePayroll:'btnPagePayroll',pageResults:'btnPageResults',pageData:'btnPageData',pageLogs:'btnPageLogs',pageBalances:'btnPageBalances',pageServices:'btnPageServices',pageCash:'btnPageCash',pagePrices:'btnPagePrices',pageManage:'btnPageManage',pageUsers:'btnPageUsers'};
       Object.keys(PAGE_TABS).forEach(page => {
         const btn = document.getElementById(buttons[page]);
         if (!btn) return;
@@ -11134,6 +11217,7 @@ loadData(true);
       Specialities: ['التخصصات', 'إضافة = تخصص جديد · تعديل = الموظفين والإيقاف · حذف = تخصص ملوش أصناف ولا فواتير'],
       Transactions: ['استعراض البيانات', 'تعديل = تعديل فاتورة · حذف = حذف فاتورة'], Logs: ['السجل', ''],
       Balances: ['الأرصدة', 'العملاء + تقفيل اليوم (إضافة = إغلاق اليوم) — "النقدية والعهد" ليها صلاحيتها لوحدها'], Expenses: ['المصروفات', ''], Payroll: ['Payroll', 'السلف والخصومات'],
+      Results: ['نتيجة الأعمال', 'عرض بس — مين اللي يشوفه بيتحدد من "نتيجة الأعمال تشوف" في المستخدم نفسه'],
       Services: ['خدمات سريعة', ''], Cash: ['النقدية والعهد', 'إضافة = تحويل / تسوية / رصيد أول المدة'],
       PriceList: ['قائمة الأسعار', 'عرض = الأسعار وسعر التيم · تعديل = تعديل الأسعار من الجدول'],
       Catalog: ['إدارة الخدمات', 'المجلدات والخدمات والصور'], Users: ['المستخدمين والصلاحيات', 'الشاشة دي']
@@ -11187,7 +11271,10 @@ loadData(true);
           return '<span class="us-chip' + (w ? ' w' : '') + '" title="' + esc(acts ? 'عرض، ' + acts : 'عرض بس') + '">' + esc((TAB_LABELS[t] || [t])[0]) + '</span>';
         }).join('') || '<span class="us-sub">بدون صلاحيات</span>';
         const isMe = u.name.toLowerCase() === me;
-        return '<tr><td><span class="us-name">' + esc(u.name) + '</span>' + (isMe ? '<span class="me-badge">إنت</span>' : '') + '<div class="us-sub">ID: ' + esc(u.id || '—') + '</div></td>'
+        const le = USERS.employees.find(e => e.id === u.id);
+        const link = !u.id ? '<span style="color:#B06000;">⚠ مش مربوط بموظف</span>' : !le ? '<span style="color:#B06000;">⚠ ' + esc(u.id) + ' مش موجود في الموظفين</span>'
+          : le.name.toLowerCase() !== u.name.toLowerCase() ? '<span style="color:#B06000;">⚠ مربوط بـ ' + esc(le.name) + ' (' + esc(u.id) + ')</span>' : 'ID: ' + esc(u.id);
+        return '<tr><td><span class="us-name">' + esc(u.name) + '</span>' + (isMe ? '<span class="me-badge">إنت</span>' : '') + '<div class="us-sub">' + link + '</div></td>'
           + '<td>' + esc(u.job || '—') + '<div class="us-sub">' + esc(u.category || '') + '</div></td>'
           + '<td>' + chips + '</td>'
           + '<td><div class="mg-actions">'
@@ -11201,7 +11288,16 @@ loadData(true);
       userEdit = { original: u ? u.name : '' };
       document.getElementById('userModalTitle').innerHTML = '<i class="fas fa-user-shield" style="color:var(--gold-accent);"></i> ' + (u ? 'تعديل مستخدم: ' + esc(u.name) : 'مستخدم جديد');
       document.getElementById('usName').value = u ? u.name : '';
+      const empOpts = '<option value="">— مش مربوط بموظف —</option>' + USERS.employees.slice().sort((a, b) => a.name.localeCompare(b.name, 'ar'))
+        .map(e => '<option value="' + esc(e.id) + '">' + esc(e.name) + ' (' + esc(e.id) + (e.job ? ' — ' + esc(e.job) : '') + ')</option>').join('');
+      document.getElementById('usId').innerHTML = empOpts;
+      if (u && u.id && !USERS.employees.some(e => e.id === u.id)) document.getElementById('usId').insertAdjacentHTML('beforeend', '<option value="' + esc(u.id) + '">' + esc(u.id) + ' (مش موجود في الموظفين)</option>');
       document.getElementById('usId').value = u ? u.id : '';
+      const acc = u && u.resultsAccess ? u.resultsAccess : { mode: u && u.permissions && u.permissions.Users && u.permissions.Users.edit ? 'all' : 'self', ids: [] };
+      document.querySelectorAll('input[name="usResMode"]').forEach(r => { r.checked = r.value === acc.mode; });
+      document.getElementById('usResList').innerHTML = '<input type="text" placeholder="بحث..." oninput="usResFilter(this.value)" style="width:100%;margin-bottom:6px;padding:7px 10px;border:1px solid var(--border-color);border-radius:8px;">'
+        + USERS.employees.slice().sort((a, b) => a.name.localeCompare(b.name, 'ar')).map(e => '<label class="us-res-item" style="display:flex;gap:8px;align-items:center;padding:3px 2px;font-size:13px;"><input type="checkbox" value="' + esc(e.id) + '"' + ((acc.ids || []).indexOf(e.id) !== -1 ? ' checked' : '') + '> ' + esc(e.name) + ' <span class="us-sub">' + esc(e.job || '') + '</span></label>').join('');
+      usResMode();
       document.getElementById('usJob').value = u ? u.job : '';
       document.getElementById('usCategory').value = u ? u.category : '';
       document.getElementById('usPassword').value = '';
@@ -11227,6 +11323,26 @@ loadData(true);
       // مستخدم جديد: البيانات بتتملى من الموظف اللي اخترته — تعديل: بتتملى الخانات الفاضية بس
       const put = (id, v) => { const el = document.getElementById(id); if (!userEdit.original || !el.value) el.value = v || ''; };
       put('usId', e.id); put('usJob', e.job); put('usCategory', e.category);
+      usLinkHint();
+    }
+    function usLinkHint() {
+      const id = document.getElementById('usId').value, nm = document.getElementById('usName').value.trim().toLowerCase();
+      const e = USERS.employees.find(x => x.id === id);
+      const h = document.getElementById('usLinkHint');
+      if (!id) { h.innerHTML = '<span style="color:#B06000;">⚠ مش مربوط — مش هيشوف نتيجة نفسه</span>'; return; }
+      h.innerHTML = e && e.name.toLowerCase() !== nm ? '<span style="color:#B06000;">⚠ الاسم مختلف عن اسم المستخدم — اتأكد إنه نفس الشخص</span>' : '';
+    }
+    function usResMode() {
+      const m = (document.querySelector('input[name="usResMode"]:checked') || {}).value || 'self';
+      document.getElementById('usResList').style.display = m === 'list' ? '' : 'none';
+    }
+    function usResFilter(q) {
+      q = q.trim().toLowerCase();
+      document.querySelectorAll('#usResList .us-res-item').forEach(l => { l.style.display = !q || l.textContent.toLowerCase().indexOf(q) !== -1 ? 'flex' : 'none'; });
+    }
+    function usResRead() {
+      const m = (document.querySelector('input[name="usResMode"]:checked') || {}).value || 'self';
+      return { mode: m, ids: m === 'list' ? [...document.querySelectorAll('#usResList input[type=checkbox]:checked')].map(x => x.value) : [] };
     }
     // ── الصلاحيات: لكل شاشة عرض / إضافة / تعديل / حذف (أي خليط) — ولو الشاشة جواها تابات: صلاحية لكل تاب
     const PERM_ACT_AR = { view: 'عرض', add: 'إضافة', edit: 'تعديل', delete: 'حذف' };
@@ -11478,7 +11594,7 @@ loadData(true);
 
     // ── ترتيب التابات في القائمة (للكل)
     const MENU_ITEMS = { Sales: ['btnPageAdd', 'pageAdd'], Collect: ['btnPageCollections', 'pageCollections'], ClientCards: ['btnPageClients', 'pageClients'], Bookings: ['btnPageBookings', 'pageBookings'],
-      Expenses: ['btnPageExpenses', 'pageExpenses'], Payroll: ['btnPagePayroll', 'pagePayroll'], Transactions: ['btnPageData', 'pageData'],
+      Expenses: ['btnPageExpenses', 'pageExpenses'], Payroll: ['btnPagePayroll', 'pagePayroll'], Results: ['btnPageResults', 'pageResults'], Transactions: ['btnPageData', 'pageData'],
       Balances: ['btnPageBalances', 'pageBalances'], Cash: ['btnPageCash', 'pageCash'], Services: ['btnPageServices', 'pageServices'],
       Logs: ['btnPageLogs', 'pageLogs'], Home: ['btnPageCatalog', 'pageCatalog'], PriceList: ['btnPagePrices', 'pagePrices'], Catalog: ['btnPageManage', 'pageManage'], Items: ['btnPageItems', 'pageItems'], Specialities: ['btnPageSpecs', 'pageSpecs'], Users: ['btnPageUsers', 'pageUsers'] };
     const DEFAULT_ORDER = Object.keys(MENU_ITEMS);
@@ -11532,7 +11648,7 @@ loadData(true);
       try {
         const res = await svPost({ action: 'saveUser', data: { original: userEdit.original, name, password,
           id: document.getElementById('usId').value.trim(), job: document.getElementById('usJob').value.trim(),
-          category: document.getElementById('usCategory').value.trim(), permissions } });
+          category: document.getElementById('usCategory').value.trim(), permissions, resultsAccess: usResRead() } });
         setUsers(res);
         closeModal('userModal');
         toast('تم حفظ المستخدم');
@@ -11660,7 +11776,11 @@ loadData(true);
       { page: 'pageItems',    table: '#itBody',                              name: 'الأصناف', file: 'Items' },
       { page: 'pageSpecs',    table: '#spBody',                              name: 'التخصصات', file: 'Specialities' },
       { page: 'pageClients',  table: '#ccVisitsTable',                       name: 'سجل المتابعة', base: 'سجل المتابعة', file: 'Client-Visits' },
-      { page: 'pageClients',  table: '#ccInvTable',                          name: 'فواتير العميل', base: 'فواتير العميل', file: 'Client-Invoices' }
+      { page: 'pageClients',  table: '#ccInvTable',                          name: 'فواتير العميل', base: 'فواتير العميل', file: 'Client-Invoices' },
+      { page: 'pageResults',  table: '#wrSalesTable', name: 'نتيجة الأعمال — المبيعات', file: 'Results-Sales', title: () => wrTitle('المبيعات'), foot: true, all: true },
+      { page: 'pageResults',  table: '#wrPersTable',  name: 'نتيجة الأعمال — الإقناعات', file: 'Results-Persuasion', title: () => wrTitle('الإقناعات'), foot: true, all: true },
+      { page: 'pageResults',  table: '#wrPayTable',   name: 'نتيجة الأعمال — الخصومات والسلف', file: 'Results-Payroll', title: () => wrTitle('الخصومات والسلف والإضافي'), foot: true, all: true },
+      { page: 'pageResults',  table: '#wrBkTable',    name: 'نتيجة الأعمال — الحجوزات', file: 'Results-Bookings', title: () => wrTitle('الحجوزات'), foot: true, all: true }
     ];
     function xpTable(cfg) {
       const el = document.querySelector(cfg.table);
@@ -11688,12 +11808,19 @@ loadData(true);
       });
       const rows = [];
       [...table.querySelectorAll('tbody tr')].forEach(tr => {
-        if (!xpShown(tr)) return;
+        if (!cfg.all && !xpShown(tr)) return;   // all: جدول من غير فلاتر (ممكن يكون في تاب مخفي)
         const cells = [...tr.children];
         if (cells.length !== ths.length) return;  // صف "لا توجد بيانات" أو صف تجميع
         rows.push(cols.map(c => xpCellText(cells[c.i])));
       });
-      return { headers: cols.map(c => c.title), rows };
+      // سطر الإجمالي (tfoot) — لو الجدول عاوزه في التصدير
+      const foot = [];
+      if (cfg.foot) [...table.querySelectorAll('tfoot tr')].forEach(tr => {
+        const out = []; let k = 0;
+        [...tr.children].forEach(td => { const span = td.colSpan || 1; out.push(xpCellText(td)); for (let i = 1; i < span; i++) out.push(''); k += span; });
+        foot.push(cols.map(c => out[c.i] === undefined ? '' : out[c.i]));
+      });
+      return { headers: cols.map(c => c.title), rows, foot };
     }
     function xpNum(v) {
       const t = String(v).replace(/ج\.م|EGP/g, '').replace(/,/g, '').trim();
@@ -11727,14 +11854,14 @@ loadData(true);
       btn.disabled = true;
       try {
         const XLSX = await loadXlsxLib();
-        const aoa = [data.headers].concat(data.rows.map(r => r.map(xpNum)));
+        const aoa = [data.headers].concat(data.rows.map(r => r.map(xpNum)), (data.foot || []).map(r => r.map(xpNum)));
         const ws = XLSX.utils.aoa_to_sheet(aoa);
         ws['!cols'] = data.headers.map((h, c) => ({ wch: Math.min(60, Math.max(8, ...aoa.map(r => String(r[c] === undefined ? '' : r[c]).length)) + 2) }));
         ws['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: aoa.length - 1, c: data.headers.length - 1 } }) };
         const wb = XLSX.utils.book_new();
         wb.Workbook = { Views: [{ RTL: true }] };
         XLSX.utils.book_append_sheet(wb, ws, cfg.name.substring(0, 31).replace(/[\\/?*\[\]:]/g, ' '));
-        XLSX.writeFile(wb, xpFileName(cfg.file, 'xlsx'));
+        XLSX.writeFile(wb, xpFileName(cfg.title ? cfg.file + '-' + wrFileTag() : cfg.file, 'xlsx'));
       } catch (_) {
         // لو مكتبة Excel ماتحملتش: ملف CSV بيتفتح في Excel عادي
         const esc2 = v => '"' + String(v).replace(/"/g, '""') + '"';
@@ -11749,25 +11876,37 @@ loadData(true);
     function exportPdf(idx) {
       const cfg = EXPORT_TABLES[idx], data = xpRead(cfg);
       if (!data || !data.rows.length) { toast('مفيش بيانات ظاهرة للتصدير', true); return; }
+      xpPdfOpen(cfg.title ? cfg.title() : cfg.name, [{ title: '', headers: data.headers, rows: data.rows, foot: data.foot }], '');
+    }
+    // صفحة طباعة بتصميم يوني: عنوان + (كروت ملخص اختيارية) + جدول أو أكتر
+    function xpPdfOpen(title, sections, summaryHtml) {
       const w = window.open('', '_blank');
       if (!w) { toast('المتصفح منع النافذة — اسمح بالـ Pop-ups للموقع وجرب تاني', true); return; }
       const e = v => String(v === undefined || v === null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const now = new Date().toLocaleString('ar-EG');
-      const landscape = data.headers.length > 6;
-      w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>' + e(xpFileName(cfg.name, 'pdf').replace(/\.pdf$/, '')) + '</title>'
+      const maxCols = Math.max(...sections.map(x => x.headers.length));
+      const landscape = maxCols > 6;
+      const nRows = sections.reduce((a, x) => a + x.rows.length, 0);
+      const tbl = x => (x.title ? '<h2>' + e(x.title) + ' <small>(' + x.rows.length + ')</small></h2>' : '')
+        + (x.rows.length ? '<table><thead><tr>' + x.headers.map(h => '<th>' + e(h) + '</th>').join('') + '</tr></thead><tbody>'
+          + x.rows.map(r => '<tr>' + r.map(c => '<td>' + e(c) + '</td>').join('') + '</tr>').join('') + '</tbody>'
+          + ((x.foot || []).length ? '<tfoot>' + x.foot.map(r => '<tr>' + r.map(c => '<td>' + e(c) + '</td>').join('') + '</tr>').join('') + '</tfoot>' : '') + '</table>'
+          : '<div class="empty">لا توجد بيانات في الفترة دي</div>');
+      w.document.write('<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><title>' + e(xpFileName(title, 'pdf').replace(/\.pdf$/, '')) + '</title>'
         + '<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@400;700&display=swap" rel="stylesheet">'
         + '<style>@page{size:A4 ' + (landscape ? 'landscape' : 'portrait') + ';margin:12mm}*{box-sizing:border-box}body{font-family:Tajawal,Arial,sans-serif;color:#2D312E;margin:0;padding:16px}'
-        + 'h1{color:#184232;font-size:20px;margin:0 0 4px}.meta{color:#777;font-size:11px;margin-bottom:12px}'
-        + 'table{width:100%;border-collapse:collapse;font-size:' + (data.headers.length > 9 ? 9.5 : 11) + 'px}thead{display:table-header-group}'
+        + 'h1{color:#184232;font-size:20px;margin:0 0 4px}h2{color:#184232;font-size:15px;margin:18px 0 6px;border-bottom:2px solid #C5A059;padding-bottom:4px}h2 small{color:#999;font-weight:400}.meta{color:#777;font-size:11px;margin-bottom:12px}'
+        + 'table{width:100%;border-collapse:collapse;font-size:' + (maxCols > 9 ? 9.5 : 11) + 'px}thead{display:table-header-group}'
         + 'th{background:#184232;color:#fff;padding:6px;border:1px solid #184232;text-align:right;white-space:nowrap}'
         + 'td{padding:5px 6px;border:1px solid #D3CAB2;vertical-align:top}tr:nth-child(even) td{background:#FAF8F5}tr{page-break-inside:avoid}'
+        + 'tfoot td{background:#EEF4F0 !important;font-weight:700;color:#184232}.empty{color:#999;font-size:12px;padding:8px 0}'
+        + '.cards{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 4px}.cards div{border:1px solid #D3CAB2;border-radius:10px;padding:8px 12px;min-width:130px;background:#FAF8F5}.cards b{display:block;color:#184232;font-size:16px}.cards span{font-size:11px;color:#777}'
         + '.brand{float:left;color:#184232;font-weight:700;font-size:18px}@media print{.noprint{display:none}}'
         + '.noprint{margin-bottom:12px}.noprint button{font-family:inherit;padding:8px 16px;border-radius:8px;border:none;background:#184232;color:#fff;font-weight:700;cursor:pointer}</style></head><body>'
         + '<div class="noprint"><button onclick="window.print()">طباعة / حفظ PDF</button></div>'
-        + '<span class="brand">YUNI - 유니</span><h1>' + e(cfg.name) + '</h1>'
-        + '<div class="meta">' + e(now) + (authUser ? ' — ' + e(authUser.name) : '') + ' — ' + data.rows.length + ' صف</div>'
-        + '<table><thead><tr>' + data.headers.map(h => '<th>' + e(h) + '</th>').join('') + '</tr></thead><tbody>'
-        + data.rows.map(r => '<tr>' + r.map(c => '<td>' + e(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table>'
+        + '<span class="brand">YUNI - 유니</span><h1>' + e(title) + '</h1>'
+        + '<div class="meta">' + e(now) + (authUser ? ' — ' + e(authUser.name) : '') + ' — ' + nRows + ' صف</div>'
+        + (summaryHtml || '') + sections.map(tbl).join('')
         + '<script>window.onload=function(){setTimeout(function(){window.print();},400);};<\/script></body></html>');
       w.document.close();
     }
@@ -11786,6 +11925,180 @@ loadData(true);
       });
     }
     initExportBars();
+
+
+    // ═══════════════════════════ نتيجة الأعمال ═══════════════════════════
+    // موظف + فترة ← المبيعات اللي باسمه (أو اللي سجّلها) · الإقناعات · Payroll · الحجوزات — والسيرفر بيحدد يشوف مين
+    const WR = { emps: [], mode: '', me: '', data: null, tab: 'Sales', salesMode: 'staff', period: 'month', loading: 0 };
+    function wrYmd(d) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+    function wrMoney(v) { return (Math.round((Number(v) || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
+    function wrDate(d) { return d ? d.slice(8, 10) + '-' + d.slice(5, 7) + '-' + d.slice(0, 4) : ''; }
+    function wrPeriod(k, noLoad) {
+      const t = new Date(); let a = new Date(t), b = new Date(t);
+      if (k === 'month') a = new Date(t.getFullYear(), t.getMonth(), 1);
+      else if (k === 'last') { a = new Date(t.getFullYear(), t.getMonth() - 1, 1); b = new Date(t.getFullYear(), t.getMonth(), 0); }
+      else if (k === 'week') a.setDate(a.getDate() - 6);
+      WR.period = k;
+      document.getElementById('wrFrom').value = wrYmd(a);
+      document.getElementById('wrTo').value = wrYmd(b);
+      document.querySelectorAll('#pageResults .cash-period-toggle .period-btn').forEach(x => x.classList.toggle('active', x.dataset.p === k));
+      if (!noLoad) wrLoad();
+    }
+    async function wrInit() {
+      if (!document.getElementById('wrFrom').value) wrPeriod('month', true);
+      if (WR.emps.length) { wrLoad(); return; }
+      const msg = document.getElementById('wrMsg');
+      msg.style.display = ''; msg.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحميل...';
+      try {
+        const res = await ccGet({ action: 'workResults' });
+        WR.emps = res.employees || []; WR.mode = res.mode; WR.me = res.me;
+        const sel = document.getElementById('wrEmp');
+        const act = WR.emps.filter(e => e.active), old = WR.emps.filter(e => !e.active);
+        const opt = e => '<option value="' + esc(e.id) + '">' + esc(e.name) + (e.job ? ' — ' + esc(e.job) : '') + '</option>';
+        const byJob = list => { const g = {}; list.forEach(e => (g[e.job || 'بدون وظيفة'] = g[e.job || 'بدون وظيفة'] || []).push(e));
+          return Object.keys(g).sort((a, b) => a.localeCompare(b, 'ar')).map(j => '<optgroup label="' + esc(j) + '">' + g[j].sort((a, b) => a.name.localeCompare(b.name, 'ar')).map(opt).join('') + '</optgroup>').join(''); };
+        sel.innerHTML = WR.emps.length > 12 ? byJob(act) + (old.length ? '<optgroup label="موظفين موقوفين">' + old.map(opt).join('') + '</optgroup>' : '') : WR.emps.map(opt).join('');
+        if (WR.me && WR.emps.some(e => e.id === WR.me)) sel.value = WR.me;
+        document.getElementById('wrEmpWrap').style.display = WR.emps.length > 1 ? '' : 'none';
+        document.getElementById('wrScopeNote').textContent = WR.mode === 'all' ? 'بتشوف نتيجة كل الموظفين' : WR.mode === 'list' ? 'بتشوف نتيجة ' + WR.emps.length + ' موظف' : (WR.emps[0] ? 'نتيجتك: ' + WR.emps[0].name : '');
+        if (!WR.emps.length) {
+          msg.innerHTML = '<i class="fas fa-link-slash"></i> اليوزر بتاعك مش مربوط بموظف — اطلب من المدير يربطه من شاشة المستخدمين.';
+          return;
+        }
+        msg.style.display = 'none';
+        wrLoad();
+      } catch (e) { msg.textContent = e.message || 'تعذر التحميل'; }
+    }
+    async function wrLoad() {
+      const emp = document.getElementById('wrEmp').value;
+      if (!emp) return;
+      let from = document.getElementById('wrFrom').value, to = document.getElementById('wrTo').value;
+      if (from && to && from > to) { [from, to] = [to, from]; document.getElementById('wrFrom').value = from; document.getElementById('wrTo').value = to; }
+      const my = ++WR.loading;
+      document.getElementById('wrCards').innerHTML = '<div class="wr-note"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div>';
+      try {
+        const res = await ccGet({ action: 'workResults', emp: emp, from: from, to: to });
+        if (my !== WR.loading) return;
+        // موظف جديد: لو مالوش مبيعات بيه (استقبال مثلاً) بيفتح على "سجّلها"
+        if (!WR.data || !WR.data.emp || WR.data.emp.id !== res.emp.id) wrSalesMode(!res.sales.length && res.entered.length ? 'user' : 'staff', true);
+        WR.data = res;
+        document.getElementById('wrMsg').style.display = 'none';
+        wrRender();
+      } catch (e) {
+        if (my !== WR.loading) return;
+        WR.data = null;
+        document.getElementById('wrCards').innerHTML = '<div class="wr-note" style="color:var(--danger);">' + esc(e.message || 'تعذر التحميل') + '</div>';
+        ['Sales', 'Pers', 'Pay', 'Bk'].forEach(k => { document.getElementById('wr' + k + 'Body').innerHTML = ''; document.getElementById('wr' + k + 'Foot').innerHTML = ''; document.getElementById('wrCnt' + k).textContent = '0'; });
+      }
+    }
+    function wrTab(k) {
+      WR.tab = k;
+      ['Sales', 'Pers', 'Pay', 'Bk'].forEach(x => {
+        document.getElementById('wrTabBtn' + x).classList.toggle('active', x === k);
+        document.getElementById('wrTab' + x).classList.toggle('active', x === k);
+      });
+    }
+    function wrSalesMode(m, noRender) {
+      WR.salesMode = m;
+      document.getElementById('wrSalesModeStaff').classList.toggle('active', m === 'staff');
+      document.getElementById('wrSalesModeUser').classList.toggle('active', m === 'user');
+      if (WR.data && !noRender) wrRender();
+    }
+    function wrSalesRows() { return WR.data ? (WR.salesMode === 'user' ? WR.data.entered : WR.data.sales) : []; }
+    const WR_PAY_SIGN = t => /سلف|خصم|جزاء|غياب/.test(t) ? -1 : 1;   // السلف والخصومات بالسالب — المكافأة والأوفرتايم بالموجب
+    function wrPayTotals(rows) {
+      const by = {};
+      rows.forEach(r => { by[r.type || 'أخرى'] = (by[r.type || 'أخرى'] || 0) + r.amount; });
+      const net = rows.reduce((a, r) => a + WR_PAY_SIGN(r.type) * r.amount, 0);
+      return { by, net };
+    }
+    function wrStats() {
+      const d = WR.data, sales = wrSalesRows();
+      const inv = rows => new Set(rows.map(r => r.num)).size;
+      const pt = wrPayTotals(d.payroll);
+      const bkDone = d.bookings.filter(b => /Arrived|Done/.test(b.rawStatus)).length, bkCancel = d.bookings.filter(b => /Cancel|NoShow|No Show/.test(b.rawStatus)).length;
+      return {
+        sales: { v: sales.reduce((a, r) => a + r.net, 0), sub: sales.length + ' صنف · ' + inv(sales) + ' فاتورة' },
+        pers: { v: d.persuasion.reduce((a, r) => a + r.net, 0), sub: d.persuasion.length + ' صنف · ' + inv(d.persuasion) + ' فاتورة' },
+        pay: pt, bk: { n: d.bookings.length, done: bkDone, cancel: bkCancel }
+      };
+    }
+    function wrRender() {
+      const d = WR.data; if (!d) return;
+      const st = wrStats();
+      const payLine = Object.keys(st.pay.by).map(k => k + ' ' + wrMoney(st.pay.by[k])).join(' · ') || 'مفيش حركات';
+      const card = (icon, label, val, sub) => '<div class="cash-method-card"><div class="cash-method-icon"><i class="fas ' + icon + '"></i></div><div class="cash-method-label">' + label + '</div><div class="cash-method-amount">' + val + '</div><div class="cash-method-sub">' + sub + '</div></div>';
+      document.getElementById('wrCards').innerHTML =
+        card('fa-receipt', WR.salesMode === 'user' ? 'المبيعات اللي سجّلها' : 'المبيعات باسمه', wrMoney(st.sales.v) + ' <small style="font-size:13px;">ج.م</small>', st.sales.sub)
+        + card('fa-handshake', 'الإقناعات', wrMoney(st.pers.v) + ' <small style="font-size:13px;">ج.م</small>', st.pers.sub)
+        + card('fa-hand-holding-usd', 'Payroll (صافي)', '<span style="color:' + (st.pay.net < 0 ? '#C5221F' : 'inherit') + '">' + wrMoney(st.pay.net) + '</span> <small style="font-size:13px;">ج.م</small>', esc(payLine))
+        + card('fa-calendar-check', 'الحجوزات', st.bk.n, 'حضر/خلص ' + st.bk.done + ' · اتلغى ' + st.bk.cancel);
+      const empty = (n, t) => '<tr><td colspan="' + n + '" style="text-align:center;color:#999;padding:18px;">' + t + '</td></tr>';
+      const sum = (rows, k) => rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+      // المبيعات
+      const S = wrSalesRows();
+      document.getElementById('wrSalesBody').innerHTML = S.length ? S.map(r => '<tr><td>' + wrDate(r.date) + '</td><td>' + esc(r.num) + '</td><td>' + esc(r.client) + '</td><td>' + esc(r.service) + (r.bundle ? '<div class="us-sub">' + esc(r.bundle) + '</div>' : '') + '</td>'
+        + '<td>' + esc(WR.salesMode === 'user' ? [r.doctor, r.specialist].filter(Boolean).join('، ') : r.role) + '</td><td>' + r.qty + '</td><td>' + wrMoney(r.price) + '</td><td>' + wrMoney(r.discount) + '</td><td>' + wrMoney(r.extra) + '</td><td><b>' + wrMoney(r.net) + '</b></td><td>' + esc(r.persuasion) + '</td></tr>').join('')
+        : empty(11, 'مفيش مبيعات ' + (WR.salesMode === 'user' ? 'سجّلها' : 'باسمه') + ' في الفترة دي');
+      document.getElementById('wrSalesFoot').innerHTML = S.length ? '<tr><td colspan="5"><b>الإجمالي</b> — ' + new Set(S.map(r => r.num)).size + ' فاتورة</td><td>' + sum(S, 'qty') + '</td><td></td><td>' + wrMoney(sum(S, 'discount')) + '</td><td>' + wrMoney(sum(S, 'extra')) + '</td><td><b>' + wrMoney(sum(S, 'net')) + '</b></td><td></td></tr>' : '';
+      document.querySelector('#wrSalesTable thead th:nth-child(5)').textContent = WR.salesMode === 'user' ? 'اتعملت بـ' : 'الدور';
+      // الإقناعات
+      const Pz = d.persuasion;
+      document.getElementById('wrPersBody').innerHTML = Pz.length ? Pz.map(r => '<tr><td>' + wrDate(r.date) + '</td><td>' + esc(r.num) + '</td><td>' + esc(r.client) + '</td><td>' + esc(r.service) + '</td><td>' + r.qty + '</td><td><b>' + wrMoney(r.net) + '</b></td><td>' + esc([r.doctor, r.specialist].filter(Boolean).join('، ')) + '</td><td>' + esc(r.user) + '</td></tr>').join('')
+        : empty(8, 'مفيش إقناعات في الفترة دي — الإقناع بيتسجل من عمود "الإقناع" في الفاتورة');
+      document.getElementById('wrPersFoot').innerHTML = Pz.length ? '<tr><td colspan="4"><b>الإجمالي</b> — ' + new Set(Pz.map(r => r.num)).size + ' فاتورة</td><td>' + sum(Pz, 'qty') + '</td><td><b>' + wrMoney(sum(Pz, 'net')) + '</b></td><td colspan="2"></td></tr>' : '';
+      // Payroll
+      const Py = d.payroll;
+      document.getElementById('wrPayBody').innerHTML = Py.length ? Py.map(r => '<tr><td>' + wrDate(r.date) + '</td><td>' + esc(r.num) + '</td><td><span class="wr-tag ' + (WR_PAY_SIGN(r.type) < 0 ? 'neg' : 'pos') + '">' + esc(r.type) + '</span></td><td>' + esc(r.statement) + '</td><td>' + (r.days || '') + '</td><td><b>' + wrMoney(r.amount) + '</b></td><td>' + esc(r.user) + '</td></tr>').join('')
+        : empty(7, 'مفيش خصومات ولا سلف ولا إضافي في الفترة دي');
+      document.getElementById('wrPayFoot').innerHTML = Py.length ? Object.keys(st.pay.by).map(k => '<tr><td colspan="5">إجمالي ' + esc(k) + '</td><td><b>' + wrMoney(st.pay.by[k]) + '</b></td><td></td></tr>').join('')
+        + '<tr><td colspan="5"><b>الصافي</b> (الإضافي − الخصومات والسلف)</td><td><b>' + wrMoney(st.pay.net) + '</b></td><td></td></tr>' : '';
+      // الحجوزات
+      const Bk = d.bookings;
+      document.getElementById('wrBkBody').innerHTML = Bk.length ? Bk.map(r => '<tr><td>' + wrDate(r.date) + '</td><td>' + esc(r.from) + (r.to ? ' - ' + esc(r.to) : '') + '</td><td>' + esc(r.client) + '</td><td>' + esc(r.service) + '</td><td>' + esc(r.section) + '</td><td>' + esc(r.staff) + '</td><td>' + esc(r.status) + '</td><td>' + esc(r.role) + '</td><td>' + esc(r.createdBy) + '</td></tr>').join('')
+        : empty(9, 'مفيش حجوزات في الفترة دي');
+      document.getElementById('wrBkFoot').innerHTML = Bk.length ? '<tr><td colspan="6"><b>الإجمالي</b> — ' + Bk.length + ' حجز</td><td colspan="3">حضر/خلص ' + st.bk.done + ' · اتلغى ' + st.bk.cancel + '</td></tr>' : '';
+      document.getElementById('wrCntSales').textContent = S.length;
+      document.getElementById('wrCntPers').textContent = Pz.length;
+      document.getElementById('wrCntPay').textContent = Py.length;
+      document.getElementById('wrCntBk').textContent = Bk.length;
+    }
+    function wrEmpName() { const d = WR.data; return d && d.emp ? d.emp.name : ''; }
+    function wrRange() { return wrDate(document.getElementById('wrFrom').value) + ' إلى ' + wrDate(document.getElementById('wrTo').value); }
+    function wrTitle(part) { return 'نتيجة أعمال ' + wrEmpName() + ' — ' + part + ' — من ' + wrRange(); }
+    function wrFileTag() { return (wrEmpName() || 'emp').replace(/[\\/:*?"<>|]+/g, ' ').trim() + '-' + document.getElementById('wrFrom').value + '_' + document.getElementById('wrTo').value; }
+    // تقرير كامل: الأربع تابات (Excel: شيت لكل تاب + ملخص · PDF: كله في صفحة واحدة)
+    async function wrExportAll(kind, btn) {
+      if (!WR.data) { toast('اختار موظف وفترة الأول', true); return; }
+      const tables = EXPORT_TABLES.map((c, i) => ({ c, i })).filter(x => x.c.page === 'pageResults').map(x => ({ name: x.c.name.replace('نتيجة الأعمال — ', ''), data: xpRead(x.c) }));
+      const st = wrStats();
+      const summary = [['البند', 'القيمة', 'التفاصيل'],
+        [WR.salesMode === 'user' ? 'المبيعات اللي سجّلها' : 'المبيعات باسمه', Math.round(st.sales.v * 100) / 100, st.sales.sub],
+        ['الإقناعات', Math.round(st.pers.v * 100) / 100, st.pers.sub]]
+        .concat(Object.keys(st.pay.by).map(k => ['Payroll — ' + k, Math.round(st.pay.by[k] * 100) / 100, '']))
+        .concat([['Payroll — الصافي', Math.round(st.pay.net * 100) / 100, 'الإضافي − الخصومات والسلف'], ['الحجوزات', st.bk.n, 'حضر/خلص ' + st.bk.done + ' · اتلغى ' + st.bk.cancel]]);
+      if (kind === 'pdf') {
+        const e = v => String(v).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+        const cards = '<div class="cards">' + summary.slice(1).map(r => '<div><span>' + e(r[0]) + '</span><b>' + e(typeof r[1] === 'number' ? wrMoney(r[1]) : r[1]) + '</b><span>' + e(r[2]) + '</span></div>').join('') + '</div>';
+        xpPdfOpen('نتيجة أعمال ' + wrEmpName() + ' — من ' + wrRange(), tables.map(t => ({ title: t.name, headers: t.data.headers, rows: t.data.rows, foot: t.data.foot })), cards);
+        return;
+      }
+      btn.disabled = true;
+      try {
+        const XLSX = await loadXlsxLib();
+        const wb = XLSX.utils.book_new(); wb.Workbook = { Views: [{ RTL: true }] };
+        const add = (name, aoa) => {
+          const ws = XLSX.utils.aoa_to_sheet(aoa);
+          ws['!cols'] = aoa[0].map((h, c) => ({ wch: Math.min(50, Math.max(8, ...aoa.map(r => String(r[c] === undefined ? '' : r[c]).length)) + 2) }));
+          XLSX.utils.book_append_sheet(wb, ws, name.substring(0, 31));
+        };
+        add('ملخص', [['نتيجة أعمال ' + wrEmpName(), '', ''], ['الفترة: من ' + wrRange(), '', ''], ['', '', '']].concat(summary));
+        tables.forEach(t => add(t.name, [t.data.headers].concat(t.data.rows.map(r => r.map(xpNum)), (t.data.foot || []).map(r => r.map(xpNum)))));
+        XLSX.writeFile(wb, xpFileName('Results-' + wrFileTag(), 'xlsx'));
+        toast('تم تصدير التقرير الكامل');
+      } catch (_) { toast('تعذر تحميل مكتبة Excel — جرب تاني', true); }
+      finally { btn.disabled = false; }
+    }
 
 
     // ═══════════════════════════ بطاقات العملاء ═══════════════════════════
