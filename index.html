@@ -7756,7 +7756,7 @@ loadData(true);
     function balMenuItems(row) {
       const out = [];
       if (canSub('ClientCards', 'Clients', 'view')) out.push({ icon: 'fa-id-card', label: 'فتح بطاقة العميل', run: () => { switchPage('pageClients'); ccShowClient(row.name); } });
-      if (canSub('ClientCards', 'Clients', 'edit')) out.push({ icon: 'fa-user-edit', label: 'تعديل بيانات العميل', run: () => ccOpenClientEdit(balClientInfo(row), 'balances') });
+      if (canEditClient()) out.push({ icon: 'fa-user-edit', label: 'تعديل بيانات العميل', run: () => ccOpenClientEdit(balClientInfo(row), 'balances') });
       return out;
     }
     function showRowMenu(x, y, items, title) {
@@ -12281,7 +12281,7 @@ loadData(true);
       let html = '<div class="cc-head"><div><div class="cc-name">' + esc(c.name) + '</div><div class="cc-sub">'
         + [c.phone, c.phone2, c.address, c.id].filter(Boolean).map(esc).join(' · ') + '</div></div>'
         + '<div class="cc-head-side">' + (canInv ? balHtml : '') + '<div class="cc-acts">'
-        + (canSub('ClientCards', 'Clients', 'edit') ? '<button class="btn alt" onclick="ccOpenClientEdit()" title="تعديل الاسم والرقم والعنوان"><i class="fas fa-user-edit"></i> تعديل العميل</button>' : '')
+        + (canEditClient() ? '<button class="btn alt" onclick="ccOpenClientEdit()" title="تعديل الاسم والرقم والعنوان"><i class="fas fa-user-edit"></i> تعديل العميل</button>' : '')
         + (canSub('ClientCards', 'Visits', 'add') ? '<button class="btn" onclick="ccOpenVisit(\'\')"><i class="fas fa-plus"></i> جلسة / زيارة</button>' : '')
         + (mgr && canSub('ClientCards', 'Clients', 'add') ? '<button class="btn alt" onclick="ccOpenPkg(\'\')"><i class="fas fa-box-open"></i> إضافة رصيد</button>' : '')
         + '</div></div></div>';
@@ -12360,6 +12360,8 @@ loadData(true);
         + '<td class="wide"><div class="mg-actions">' + acts + '</div></td></tr>';
     }
     function ccSetSection(s) { CC.section = s; ccRenderCard(); }
+    // تعديل بيانات العميل: صلاحية "تعديل" في بطاقات العملاء ← العملاء، أو في الأرصدة ← العملاء
+    function canEditClient() { return canSub('ClientCards', 'Clients', 'edit') || canSub('Balances', 'Clients', 'edit'); }
     // تعديل العميل: الاسم (بيتغير في كل القديم) والأرقام والعنوان
     // تعديل العميل — من بطاقته أو من الأرصدة (كليك يمين)
     let CCE = null;   // { name, from: 'card' | 'balances' }
