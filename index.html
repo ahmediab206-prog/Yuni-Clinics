@@ -989,6 +989,8 @@
     .svx .cc-searchrow > .btn { height: 49px; }
     .svx .cc-daybar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
     .svx .cc-daypick { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .svx .cc-daypick input[type=date] { width: auto !important; max-width: 165px; flex: 0 0 auto; }
+    .svx .cc-day-table td, .svx .cc-day-table th { white-space: nowrap; }
     .svx .cc-daypick input { padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--border-color); font-family: inherit; }
     .svx .cc-stats .st.warn { background: #FFF8E6; border-color: #E8DCC0; }
     .svx .cc-grps { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
@@ -12921,6 +12923,7 @@ loadData(true);
       try {
         const q = { action: 'clientCards', day: CC.day || ccToday() };
         if (CC.dayTo && CC.dayTo > q.day) q.to = CC.dayTo;
+        if (CC.backlog) q.backlog = '1';
         const res = await ccGet(q);
         if (req === CC.req) ccSetToday(res);
       } catch (e) {
@@ -12934,10 +12937,11 @@ loadData(true);
       CC.day = res.day; CC.dayTo = res.to || '';
       if (CC.view === 'today') ccRenderToday();
     }
-    function ccSetDay(v) { CC.day = v || ccToday(); if (!v) CC.dayTo = ''; ccLoadToday(); }
-    function ccSetDayTo(v) { CC.dayTo = v || ''; ccLoadToday(); }
+    function ccSetDay(v) { CC.day = v || ccToday(); CC.backlog = false; if (!v || (CC.dayTo && CC.dayTo < CC.day)) CC.dayTo = ''; ccLoadToday(); }
+    function ccSetDayTo(v) { CC.dayTo = v || ''; CC.backlog = false; ccLoadToday(); }
     function ccSetPeriod(k) {   // اختصارات: النهارده / آخر 7 أيام / الشهر ده / الشهر اللي فات
       const t = ccToday(), d = new Date(t + 'T00:00:00'), f = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
+      CC.backlog = false;
       if (k === 'today') { CC.day = t; CC.dayTo = ''; }
       else if (k === 'week') { const a = new Date(d); a.setDate(a.getDate() - 6); CC.day = f(a); CC.dayTo = t; }
       else if (k === 'month') { CC.day = t.slice(0, 8) + '01'; CC.dayTo = t; }
@@ -12945,8 +12949,34 @@ loadData(true);
       ccLoadToday();
     }
     function ccSetDaySection(s) { CC.daySection = s; ccRenderToday(); }
+    function ccSetBacklog(on) { CC.backlog = !!on; ccLoadToday(); }
+    function ccSetDayView(v) { CC.dayView = v; try { localStorage.setItem('yuni_cc_dayview', v); } catch (_) {} ccRenderToday(); }
+    function ccDaySort(k) {
+      const cur = CC.daySort || { k: 'date', dir: -1 };
+      CC.daySort = cur.k === k ? { k: k, dir: -cur.dir } : { k: k, dir: k === 'date' || k === 'confirmedAt' || k === 'qty' ? -1 : 1 };
+      ccRenderToday();
+    }
+    // عرض الجدول: كل جلسة سطر — بيترتب بأي عمود
+    function ccDayTable(groups) {
+      const ST = { Pending: 'مستنية', Confirmed: 'اتأكدت', Skipped: 'متعملتش' };
+      const rows = [];
+      groups.forEach(g => g.items.forEach(i => rows.push({ key: g.key, date: i.date, client: g.client, service: i.service, section: i.speciality ? specLabel(i.speciality) : '',
+        qty: i.qty === '' ? '' : Number(i.qty), qtyTxt: i.qty !== '' ? ccVisitQty(i) : '', status: ST[i.status] || i.status, rawStatus: i.status, staff: i.staff, invoice: i.invoice,
+        user: i.user, confirmedBy: i.confirmedBy, confirmedAt: (i.confirmedAt || '').slice(0, 16), overdue: g.overdue && i.status === 'Pending' })));
+      const so = CC.daySort || { k: 'date', dir: -1 };
+      rows.sort((a, b) => { const x = a[so.k], y = b[so.k]; const c = (typeof x === 'number' && typeof y === 'number') ? x - y : String(x == null ? '' : x).localeCompare(String(y == null ? '' : y), 'ar', { numeric: true }); return c * so.dir || a.client.localeCompare(b.client, 'ar'); });
+      const cols = [['date', 'التاريخ'], ['client', 'العميل'], ['service', 'الخدمة'], ['section', 'القسم'], ['qty', 'الكمية'], ['status', 'الحالة'], ['staff', 'المتخصص / الدكتور'], ['invoice', 'الفاتورة'], ['user', 'سجّل'], ['confirmedBy', 'أكّد'], ['confirmedAt', 'وقت التأكيد']];
+      const ar = k => so.k === k ? (so.dir > 0 ? ' ▲' : ' ▼') : '';
+      return '<div class="table-container"><table id="ccDayTable" class="cc-day-table"><thead><tr>' + cols.map(c => '<th style="cursor:pointer;" onclick="ccDaySort(\'' + c[0] + '\')">' + c[1] + '<span style="color:var(--gold-accent);">' + ar(c[0]) + '</span></th>').join('') + '</tr></thead><tbody>'
+        + (rows.length ? rows.map(r => '<tr data-k="' + esc(r.key) + '" onclick="ccOpenDay(this.dataset.k)" style="cursor:pointer;' + (r.rawStatus === 'Pending' ? 'background:' + (r.overdue ? '#FDECEA' : '#FFF8E6') + ';' : '') + '">'
+          + '<td>' + ccDate(r.date) + '</td><td><b>' + esc(r.client) + '</b></td><td>' + esc(r.service) + '</td><td>' + esc(r.section || '') + '</td><td>' + esc(r.qtyTxt) + '</td>'
+          + '<td>' + esc(r.status) + (r.overdue ? ' <span class="cc-badge expired">متأخرة</span>' : '') + '</td><td>' + esc(r.staff) + '</td><td>' + esc(r.invoice || 'من البطاقة') + '</td><td>' + esc(r.user) + '</td><td>' + esc(r.confirmedBy) + '</td><td>' + esc(r.confirmedAt) + '</td></tr>').join('')
+          : '<tr><td colspan="11" style="text-align:center;color:#999;padding:18px;">مفيش بطاقات</td></tr>')
+        + '</tbody><tfoot><tr><td colspan="11">' + rows.length + ' جلسة · ' + groups.length + ' بطاقة · مستنية ' + rows.filter(r => r.rawStatus === 'Pending').length + ' · اتأكدت ' + rows.filter(r => r.rawStatus === 'Confirmed').length + '</td></tr></tfoot></table></div>';
+    }
     function ccRenderToday() {
       const d = CC.dayData, rng = !!d.to, isToday = !rng && d.day === d.today;
+      if (!CC.dayView) { try { CC.dayView = localStorage.getItem('yuni_cc_dayview') || 'cards'; } catch (_) { CC.dayView = 'cards'; } }
       const when = rng ? 'من ' + ccDate(d.day) + ' لـ ' + ccDate(d.to) : (isToday ? 'النهارده' : 'يوم ' + ccDate(d.day));
       const inSec = it => CC.daySection === 'all' || it.speciality === CC.daySection;
       const groups = d.groups.map(g => Object.assign({}, g, { items: g.items.filter(inSec) })).filter(g => g.items.length);
@@ -12957,9 +12987,14 @@ loadData(true);
       let html = '<div class="cc-daybar"><div class="cc-chips">' + ccSections().map(s => '<button type="button" class="cc-chip' + (CC.daySection === s[0] ? ' on' : '') + '" data-s="' + esc(s[0]) + '" onclick="ccSetDaySection(this.dataset.s)">' + s[1] + '</button>').join('') + '</div>'
         + '<div class="cc-daypick"><span class="cc-sub">من</span><input type="date" id="ccDayInput" value="' + esc(d.day) + '" onchange="ccSetDay(this.value)">'
         + '<span class="cc-sub">إلى</span><input type="date" id="ccDayTo" value="' + esc(d.to || '') + '" min="' + esc(d.day) + '" onchange="ccSetDayTo(this.value)">'
-        + [['today', 'النهارده'], ['week', 'آخر 7 أيام'], ['month', 'الشهر ده'], ['last', 'الشهر اللي فات']].map(x => '<button type="button" class="cc-chip" onclick="ccSetPeriod(\'' + x[0] + '\')">' + x[1] + '</button>').join('') + '</div></div>';
+        + [['today', 'النهارده'], ['week', 'آخر 7 أيام'], ['month', 'الشهر ده'], ['last', 'الشهر اللي فات']].map(x => '<button type="button" class="cc-chip" onclick="ccSetPeriod(\'' + x[0] + '\')">' + x[1] + '</button>').join('') + '</div>'
+        + '<div class="cc-chips"><button type="button" class="cc-chip' + (CC.dayView !== 'table' ? ' on' : '') + '" onclick="ccSetDayView(\'cards\')"><i class="fas fa-th-large"></i> بطاقات</button><button type="button" class="cc-chip' + (CC.dayView === 'table' ? ' on' : '') + '" onclick="ccSetDayView(\'table\')"><i class="fas fa-table"></i> جدول</button></div></div>';
+      // المستنية من أيام برا الفترة: بتظهر بس لو طلبتها
+      if (d.backlog) html += '<div class="wr-note" style="margin:6px 0 10px;"><i class="fas fa-history"></i> ظاهر معاها المستنية تأكيد من أيام تانية — <a href="#" onclick="ccSetBacklog(false); return false;">اعرض ' + when + ' بس</a></div>';
+      else if (d.otherPending) html += '<div class="wr-note" style="margin:6px 0 10px;color:#B06000;"><i class="fas fa-exclamation-circle"></i> فيه ' + d.otherPending + ' جلسة مستنية تأكيد من أيام تانية — <a href="#" onclick="ccSetBacklog(true); return false;">اعرضهم</a></div>';
       html += '<div class="cc-stats"><div class="st warn"><b>' + nPend + '</b><span>مستنية تأكيد' + (rng ? ' في الفترة' : '') + '</span></div><div class="st"><b>' + nDone + '</b><span>اتأكدت ' + (rng ? 'في الفترة' : isToday ? 'النهارده' : ccDate(d.day)) + '</span></div>'
         + (rng ? '<div class="st"><b>' + groups.length + '</b><span>بطاقة</span></div>' : '') + '</div>';
+      if (CC.dayView === 'table') { document.getElementById('ccBody').innerHTML = html + ccDayTable(groups); return; }
       html += '<div class="cc-h"><span><i class="fas fa-hourglass-half"></i> مستنية تأكيد</span></div>';
       html += pend.length ? '<div class="cc-grps">' + pend.map(ccGroupHtml).join('') + '</div>' : '<div class="cc-empty-sm"><i class="fas fa-check-circle"></i> مفيش بطاقات مستنية تأكيد</div>';
       html += '<div class="cc-h"><span><i class="fas fa-check-double"></i> اتأكدت ' + when + '</span></div>';
