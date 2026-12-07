@@ -3240,6 +3240,10 @@ loadData(true);
                 <button type="button" class="period-btn" data-p="week" onclick="frPeriod('week')">آخر 7 أيام</button>
               </div>
             </div>
+            <div class="cash-filter-field"><label>التصنيف الأساسي</label>
+              <div class="fr-ms" id="frSpecMs"><button type="button" class="fr-ms-btn" onclick="frMsToggle('frSpecMs')"><span id="frSpecLbl">كل الأقسام</span><i class="fas fa-chevron-down"></i></button>
+                <div class="fr-ms-panel"><input type="text" placeholder="بحث..." oninput="frMsFilter('frSpecMs', this.value)"><div class="fr-ms-acts"><button type="button" onclick="frMsAll('spec', true)">الكل</button><button type="button" onclick="frMsAll('spec', false)">مسح</button></div><div class="fr-ms-list" id="frSpecList"></div></div></div>
+            </div>
             <div class="cash-filter-field"><label>التصنيف</label>
               <div class="fr-ms" id="frCatMs"><button type="button" class="fr-ms-btn" onclick="frMsToggle('frCatMs')"><span id="frCatLbl">كل التصنيفات</span><i class="fas fa-chevron-down"></i></button>
                 <div class="fr-ms-panel"><input type="text" placeholder="بحث..." oninput="frMsFilter('frCatMs', this.value)"><div class="fr-ms-acts"><button type="button" onclick="frMsAll('cat', true)">الكل</button><button type="button" onclick="frMsAll('cat', false)">مسح</button></div><div class="fr-ms-list" id="frCatList"></div></div></div>
@@ -12001,7 +12005,8 @@ loadData(true);
 
     // ═══════════════════════════ التقارير المالية — المبيعات ═══════════════════════════
     // صفوف = أيام الفترة · أعمدة = التصنيفات · آخر عمود إجمالي اليوم — إجمالي المبيعات (الصافي) أو المدفوع
-    const FR = { rows: [], from: '', to: '', cats: new Set(), items: new Set(), metric: 'net', loading: 0, inited: false };
+    const FR = { rows: [], from: '', to: '', specs: new Set(), cats: new Set(), items: new Set(), metric: 'net', loading: 0, inited: false };
+    function frSpecName(sp) { return sp === 'تحصيل وحجز' || sp === 'بدون تخصص' ? sp : specLabel(sp); }
     const FR_DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
     function frInit() {
       if (!FR.inited) {
@@ -12025,11 +12030,15 @@ loadData(true);
       if (!from || !to) return;
       if (from > to) { [from, to] = [to, from]; document.getElementById('frFrom').value = from; document.getElementById('frTo').value = to; }
       const my = ++FR.loading;
+      // الداتا القديمة بتختفي لحد ما الجديدة توصل
+      FR.from = '';
+      ['frHead', 'frBody', 'frFoot', 'frCards'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+      document.getElementById('frBody').innerHTML = '<tr><td style="text-align:center; padding:30px; color:#999;"><i class="fas fa-spinner fa-spin"></i> جاري تحميل الفترة الجديدة...</td></tr>';
       document.getElementById('frNote').innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحميل...';
       try {
         const res = await ccGet({ action: 'finSales', from: from, to: to });
         if (my !== FR.loading) return;
-        FR.rows = res.rows.map(r => ({ d: r[0], c: r[1], s: r[2], n: r[3], p: r[4], q: r[5] }));
+        FR.rows = res.rows.map(r => ({ d: r[0], c: r[1], s: r[2], n: r[3], p: r[4], q: r[5], sp: r[6] || 'بدون تخصص' }));
         FR.from = from; FR.to = to;
         frBuildFilters();
         frRender();
@@ -12056,7 +12065,13 @@ loadData(true);
     }
     // القوايم: التصنيفات اللي ليها مبيعات في الفترة — والأصناف بتتفلتر بالتصنيفات المختارة
     function frBuildFilters() {
-      const tot = {}; FR.rows.forEach(r => { tot[r.c] = (tot[r.c] || 0) + r.n + r.p; });
+      const sps = [...new Set(FR.rows.map(r => r.sp))].sort((a, b) => frSpecName(a).localeCompare(frSpecName(b), 'ar'));
+      [...FR.specs].forEach(x => { if (sps.indexOf(x) === -1) FR.specs.delete(x); });
+      document.getElementById('frSpecList').innerHTML = sps.map(x => '<label><input type="checkbox" value="' + esc(x) + '"' + (FR.specs.has(x) ? ' checked' : '') + ' onchange="frPick(\'spec\', this)"> ' + esc(frSpecName(x)) + '</label>').join('') || '<div class="wr-note">مفيش مبيعات في الفترة</div>';
+      frBuildCats();
+    }
+    function frBuildCats() {
+      const tot = {}; FR.rows.forEach(r => { if (FR.specs.size && !FR.specs.has(r.sp)) return; tot[r.c] = (tot[r.c] || 0) + r.n + r.p; });
       const cats = Object.keys(tot).sort((a, b) => a.localeCompare(b, 'ar'));
       [...FR.cats].forEach(c => { if (cats.indexOf(c) === -1) FR.cats.delete(c); });
       document.getElementById('frCatList').innerHTML = cats.map(c => '<label><input type="checkbox" value="' + esc(c) + '"' + (FR.cats.has(c) ? ' checked' : '') + ' onchange="frPick(\'cat\', this)"> ' + esc(c) + '</label>').join('') || '<div class="wr-note">مفيش مبيعات في الفترة</div>';
@@ -12064,7 +12079,7 @@ loadData(true);
     }
     function frBuildItems() {
       const by = {};
-      FR.rows.forEach(r => { if (FR.cats.size && !FR.cats.has(r.c)) return; (by[r.c] = by[r.c] || new Set()).add(r.s); });
+      FR.rows.forEach(r => { if ((FR.specs.size && !FR.specs.has(r.sp)) || (FR.cats.size && !FR.cats.has(r.c))) return; (by[r.c] = by[r.c] || new Set()).add(r.s); });
       const all = new Set(); Object.values(by).forEach(s => s.forEach(x => all.add(x)));
       [...FR.items].forEach(i => { if (!all.has(i)) FR.items.delete(i); });
       document.getElementById('frItemList').innerHTML = Object.keys(by).sort((a, b) => a.localeCompare(b, 'ar')).map(c => '<div class="grp">' + esc(c) + '</div>'
@@ -12073,25 +12088,31 @@ loadData(true);
     }
     function frLabels() {
       const lbl = (set, all, one) => !set.size ? all : set.size === 1 ? [...set][0] : set.size + ' ' + one;
+      document.getElementById('frSpecLbl').textContent = FR.specs.size === 1 ? frSpecName([...FR.specs][0]) : lbl(FR.specs, 'كل الأقسام', 'أقسام');
       document.getElementById('frCatLbl').textContent = lbl(FR.cats, 'كل التصنيفات', 'تصنيفات');
       document.getElementById('frItemLbl').textContent = lbl(FR.items, 'كل الأصناف', 'أصناف');
     }
+    const FR_SETS = { spec: ['specs', 'frSpecList'], cat: ['cats', 'frCatList'], item: ['items', 'frItemList'] };
+    function frCascade(kind) {   // القسم بيفلتر التصنيفات، والتصنيف بيفلتر الأصناف
+      if (kind === 'spec') frBuildCats(); else if (kind === 'cat') frBuildItems(); else frLabels();
+    }
     function frPick(kind, el) {
-      const set = kind === 'cat' ? FR.cats : FR.items;
+      const set = FR[FR_SETS[kind][0]];
       if (el.checked) set.add(el.value); else set.delete(el.value);
-      if (kind === 'cat') frBuildItems(); else frLabels();
+      frCascade(kind);
       frRender();
     }
     function frMsAll(kind, on) {
-      const id = kind === 'cat' ? 'frCatList' : 'frItemList', set = kind === 'cat' ? FR.cats : FR.items;
+      const set = FR[FR_SETS[kind][0]], id = FR_SETS[kind][1];
       set.clear();
       if (on) document.querySelectorAll('#' + id + ' input[type=checkbox]').forEach(x => { if (x.closest('label').style.display !== 'none') set.add(x.value); });
-      if (kind === 'cat') frBuildItems(); else { document.querySelectorAll('#frItemList input[type=checkbox]').forEach(x => { x.checked = set.has(x.value); }); frLabels(); }
-      if (kind === 'cat') document.querySelectorAll('#frCatList input[type=checkbox]').forEach(x => { x.checked = set.has(x.value); });
+      document.querySelectorAll('#' + id + ' input[type=checkbox]').forEach(x => { x.checked = set.has(x.value); });
+      frCascade(kind);
       frRender();
     }
     function frTitle() {
       const f = [];
+      if (FR.specs.size) f.push('القسم: ' + [...FR.specs].map(frSpecName).join('، '));
       if (FR.cats.size) f.push('التصنيف: ' + [...FR.cats].join('، '));
       if (FR.items.size) f.push('الأصناف: ' + [...FR.items].join('، '));
       return 'المبيعات يوم بيوم — ' + (FR.metric === 'paid' ? 'إجمالي المدفوع' : 'إجمالي المبيعات') + ' — من ' + wrDate(FR.from) + ' إلى ' + wrDate(FR.to) + (f.length ? ' — ' + f.join(' · ') : '');
@@ -12100,7 +12121,7 @@ loadData(true);
       const head = document.getElementById('frHead'), body = document.getElementById('frBody'), foot = document.getElementById('frFoot');
       if (!FR.from) return;
       const k = FR.metric === 'paid' ? 'p' : 'n';
-      const rows = FR.rows.filter(r => (!FR.cats.size || FR.cats.has(r.c)) && (!FR.items.size || FR.items.has(r.s)));
+      const rows = FR.rows.filter(r => (!FR.specs.size || FR.specs.has(r.sp)) && (!FR.cats.size || FR.cats.has(r.c)) && (!FR.items.size || FR.items.has(r.s)));
       const cell = {}, colTot = {}, dayTot = {};
       rows.forEach(r => {
         const v = r[k]; if (!v) return;
