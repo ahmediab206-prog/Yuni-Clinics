@@ -3286,7 +3286,8 @@ loadData(true);
       <div class="card">
         <h2 style="color:var(--primary-green); margin-bottom:14px; font-size:20px;"><i class="fas fa-file-invoice-dollar"></i> التقارير المالية</h2>
         <div class="balance-tabs">
-          <button class="bal-tab-btn active" id="frTabBtnSales"><i class="fas fa-receipt"></i> المبيعات</button>
+          <button class="bal-tab-btn active" id="frTabBtnSales" onclick="frTab('sales')"><i class="fas fa-receipt"></i> المبيعات</button>
+          <button class="bal-tab-btn" id="frTabBtnCost" onclick="frTab('cost')"><i class="fas fa-balance-scale-left"></i> تكلفة المبيعات</button>
         </div>
         <div class="bal-tab-content active" id="frTabSales">
           <div class="cash-filter-bar">
@@ -3314,10 +3315,7 @@ loadData(true);
             </div>
             <div class="cash-filter-field">
               <label>اعرض</label>
-              <div class="cash-period-toggle">
-                <button type="button" class="period-btn active" id="frMetricNet" onclick="frMetric('net')">إجمالي المبيعات</button>
-                <button type="button" class="period-btn" id="frMetricPaid" onclick="frMetric('paid')">إجمالي المدفوع</button>
-              </div>
+              <div class="cash-period-toggle" id="frMetricBox" style="flex-wrap:wrap;"></div>
             </div>
           </div>
           <div class="wr-note" id="frNote"></div>
@@ -11588,7 +11586,7 @@ loadData(true);
       Transactions: ['استعراض البيانات', 'تعديل = تعديل فاتورة · حذف = حذف فاتورة'], Logs: ['السجل', ''],
       Balances: ['الأرصدة', 'العملاء + تقفيل اليوم (إضافة = إغلاق اليوم) — "النقدية والعهد" ليها صلاحيتها لوحدها'], Expenses: ['المصروفات', ''], Payroll: ['Payroll', 'السلف والخصومات'],
       Results: ['نتيجة الأعمال', 'عرض بس — مين اللي يشوفه بيتحدد من "نتيجة الأعمال تشوف" في المستخدم نفسه'],
-      Reports: ['التقارير المالية', 'عرض بس — المبيعات يوم بيوم بالتصنيف'],
+      Reports: ['التقارير المالية', 'عرض بس — المبيعات وتكلفة المبيعات يوم بيوم بالتصنيف'],
       Purchases: ['المشتريات', 'فواتير المشتريات · المخزون (صرف وتسويات) · الموردين (سداد) — كل تاب جوه ليه صلاحيته'],
       Services: ['خدمات سريعة', ''], Cash: ['النقدية والعهد', 'إضافة = تحويل / تسوية / رصيد أول المدة'],
       PriceList: ['قائمة الأسعار', 'عرض = الأسعار وسعر التيم · تعديل = تعديل الأسعار من الجدول'],
@@ -12155,7 +12153,7 @@ loadData(true);
       { page: 'pagePurchases', table: '#puPayTable', name: 'سداد الموردين', file: 'Supplier-Payments', fileTag: () => PU.from + '_' + PU.to, title: () => 'سداد الموردين — من ' + PU.from + ' إلى ' + PU.to, foot: true },
       { page: 'pagePurchases', table: '#puLedgerTable', name: 'حركة صنف', file: 'Stock-Item', fileTag: () => PU.ledgerId, title: () => document.getElementById('plTitle').textContent.trim() },
       { page: 'pagePurchases', table: '#puStmtTable', name: 'كشف حساب مورد', file: 'Supplier-Statement', fileTag: () => PU.stmtId, title: () => document.getElementById('pstTitle').textContent.trim() },
-      { page: 'pageReports',  table: '#frSalesTable', name: 'التقارير المالية — المبيعات', file: 'Report-Sales', title: () => frTitle(), fileTag: () => FR.from + '_' + FR.to + (FR.metric === 'paid' ? '-paid' : ''), foot: true, all: true },
+      { page: 'pageReports',  table: '#frSalesTable', name: 'التقارير المالية', file: 'Report', title: () => frTitle(), fileTag: () => (FR.view === 'cost' ? 'Cost-' : 'Sales-') + FR.from + '_' + FR.to + (FR.metric === 'net' || FR.metric === 'cost' ? '' : '-' + FR.metric), foot: true, all: true },
       { page: 'pageResults',  table: '#wrSalesTable', name: 'نتيجة الأعمال — المبيعات', file: 'Results-Sales', title: () => wrTitle('المبيعات'), foot: true, all: true },
       { page: 'pageResults',  table: '#wrPersTable',  name: 'نتيجة الأعمال — الإقناعات', file: 'Results-Persuasion', title: () => wrTitle('الإقناعات'), foot: true, all: true },
       { page: 'pageResults',  table: '#wrPayTable',   name: 'نتيجة الأعمال — الخصومات والسلف', file: 'Results-Payroll', title: () => wrTitle('الخصومات والسلف والإضافي'), foot: true, all: true },
@@ -12896,12 +12894,34 @@ loadData(true);
 
     // ═══════════════════════════ التقارير المالية — المبيعات ═══════════════════════════
     // صفوف = أيام الفترة · أعمدة = التصنيفات · آخر عمود إجمالي اليوم — إجمالي المبيعات (الصافي) أو المدفوع
-    const FR = { rows: [], from: '', to: '', specs: new Set(), cats: new Set(), items: new Set(), metric: 'net', loading: 0, inited: false };
+    // تاب "تكلفة المبيعات": نفس الجدول بالتكلفة أو مجمل الربح أو نسبة التكلفة — التكلفة من عمود Cost في المبيعات (ولو فاضي بالتكلفة الحالية في الأصناف)
+    const FR = { rows: [], from: '', to: '', specs: new Set(), cats: new Set(), items: new Set(), metric: 'net', view: 'sales', withCost: false, loading: 0, inited: false };
+    const FR_METRICS = {
+      sales: [['net', 'إجمالي المبيعات'], ['paid', 'إجمالي المدفوع']],
+      cost: [['cost', 'التكلفة'], ['gp', 'مجمل الربح'], ['pct', 'نسبة التكلفة %']]
+    };
+    const FR_MLABEL = { net: 'إجمالي المبيعات', paid: 'إجمالي المدفوع', cost: 'تكلفة المبيعات', gp: 'مجمل الربح', pct: 'نسبة التكلفة من المبيعات' };
+    function frTab(v) {
+      if (v === 'cost' && !canSub('Reports', 'Cost', 'view')) v = 'sales';
+      if (v === 'sales' && !canSub('Reports', 'Sales', 'view') && canSub('Reports', 'Cost', 'view')) v = 'cost';
+      FR.view = v;
+      document.getElementById('frTabBtnSales').classList.toggle('active', v === 'sales');
+      document.getElementById('frTabBtnCost').classList.toggle('active', v === 'cost');
+      if (!FR_METRICS[v].some(m => m[0] === FR.metric)) FR.metric = FR_METRICS[v][0][0];
+      frMetricBtns();
+      frRender();
+    }
+    function frMetricBtns() {
+      document.getElementById('frMetricBox').innerHTML = FR_METRICS[FR.view].map(m => '<button type="button" class="period-btn' + (m[0] === FR.metric ? ' active' : '') + '" data-m="' + m[0] + '" onclick="frMetric(\'' + m[0] + '\')">' + m[1] + '</button>').join('');
+    }
     function frSpecName(sp) { return sp === 'تحصيل وحجز' || sp === 'بدون تخصص' ? sp : specLabel(sp); }
     const FR_DAYS = ['الأحد', 'الاتنين', 'التلات', 'الأربع', 'الخميس', 'الجمعة', 'السبت'];
     function frInit() {
+      document.getElementById('frTabBtnSales').style.display = canSub('Reports', 'Sales', 'view') ? '' : 'none';
+      document.getElementById('frTabBtnCost').style.display = canSub('Reports', 'Cost', 'view') ? '' : 'none';
       if (!FR.inited) {
         FR.inited = true;
+        frTab(canSub('Reports', 'Sales', 'view') ? 'sales' : 'cost');
         document.addEventListener('click', e => { document.querySelectorAll('.fr-ms.open').forEach(m => { if (!m.contains(e.target)) m.classList.remove('open'); }); });
         frPeriod('month');
       } else frRender();
@@ -12929,7 +12949,8 @@ loadData(true);
       try {
         const res = await ccGet({ action: 'finSales', from: from, to: to });
         if (my !== FR.loading) return;
-        FR.rows = res.rows.map(r => ({ d: r[0], c: r[1], s: r[2], n: r[3], p: r[4], q: r[5], sp: r[6] || 'بدون تخصص' }));
+        FR.withCost = !!res.withCost;
+        FR.rows = res.rows.map(r => ({ d: r[0], c: r[1], s: r[2], n: r[3], p: r[4], q: r[5], sp: r[6] || 'بدون تخصص', cost: r[7] || 0, est: r[8] || 0, miss: r[9] || 0 }));
         FR.from = from; FR.to = to;
         frBuildFilters();
         frRender();
@@ -12940,8 +12961,7 @@ loadData(true);
     }
     function frMetric(m) {
       FR.metric = m;
-      document.getElementById('frMetricNet').classList.toggle('active', m === 'net');
-      document.getElementById('frMetricPaid').classList.toggle('active', m === 'paid');
+      document.querySelectorAll('#frMetricBox .period-btn').forEach(b => b.classList.toggle('active', b.dataset.m === m));
       frRender();
     }
     function frMsToggle(id) {
@@ -13006,41 +13026,65 @@ loadData(true);
       if (FR.specs.size) f.push('القسم: ' + [...FR.specs].map(frSpecName).join('، '));
       if (FR.cats.size) f.push('التصنيف: ' + [...FR.cats].join('، '));
       if (FR.items.size) f.push('الأصناف: ' + [...FR.items].join('، '));
-      return 'المبيعات يوم بيوم — ' + (FR.metric === 'paid' ? 'إجمالي المدفوع' : 'إجمالي المبيعات') + ' — من ' + wrDate(FR.from) + ' إلى ' + wrDate(FR.to) + (f.length ? ' — ' + f.join(' · ') : '');
+      return (FR.view === 'cost' ? 'تكلفة المبيعات يوم بيوم — ' : 'المبيعات يوم بيوم — ') + FR_MLABEL[FR.metric] + ' — من ' + wrDate(FR.from) + ' إلى ' + wrDate(FR.to) + (f.length ? ' — ' + f.join(' · ') : '');
     }
     function frRender() {
       const head = document.getElementById('frHead'), body = document.getElementById('frBody'), foot = document.getElementById('frFoot');
       if (!FR.from) return;
-      const k = FR.metric === 'paid' ? 'p' : 'n';
+      const M = FR.metric, pct = M === 'pct', isCost = FR.view === 'cost';
       const rows = FR.rows.filter(r => (!FR.specs.size || FR.specs.has(r.sp)) && (!FR.cats.size || FR.cats.has(r.c)) && (!FR.items.size || FR.items.has(r.s)));
-      const cell = {}, colTot = {}, dayTot = {};
+      // A = القيمة (أو التكلفة في النسبة) · B = المبيعات (مقام النسبة)
+      const val = r => M === 'paid' ? r.p : M === 'cost' || pct ? r.cost : M === 'gp' ? r.n - r.cost : r.n;
+      const cell = {}, colA = {}, colB = {}, dayA = {}, dayB = {};
+      const inc = (o, k, v) => { o[k] = (o[k] || 0) + v; };
       rows.forEach(r => {
-        const v = r[k]; if (!v) return;
-        cell[r.d + '|' + r.c] = (cell[r.d + '|' + r.c] || 0) + v;
-        colTot[r.c] = (colTot[r.c] || 0) + v;
-        dayTot[r.d] = (dayTot[r.d] || 0) + v;
+        const v = val(r), w = pct ? r.n : 0;
+        if (!v && !w) return;
+        const ck = r.d + '|' + r.c;
+        const x = cell[ck] || (cell[ck] = { a: 0, b: 0 });
+        x.a += v; x.b += w;
+        inc(colA, r.c, v); inc(colB, r.c, w); inc(dayA, r.d, v); inc(dayB, r.d, w);
       });
-      const cols = Object.keys(colTot).sort((a, b) => colTot[b] - colTot[a]);
+      const show = (a, b) => pct ? (b ? a / b * 100 : 0) : a;
+      const fmt = v => !v ? '-' : pct ? (Math.round(v * 10) / 10).toLocaleString('en-US', { maximumFractionDigits: 1 }) + '%' : wrMoney(v);
+      const neg = v => v < 0 ? ' style="color:#C5221F;"' : '';
+      const cols = Object.keys(pct ? colB : colA).filter(c => pct ? colB[c] || colA[c] : colA[c]).sort((a, b) => pct ? (colB[b] || 0) - (colB[a] || 0) : colA[b] - colA[a]);
       const days = []; for (let d = new Date(FR.from + 'T00:00:00'), e = new Date(FR.to + 'T00:00:00'); d <= e; d.setDate(d.getDate() + 1)) days.push(new Date(d));
-      const grand = Object.values(colTot).reduce((a, b) => a + b, 0);
-      const money = v => v ? wrMoney(v) : '-';
+      const gA = Object.values(colA).reduce((a, b) => a + b, 0), gB = Object.values(colB).reduce((a, b) => a + b, 0);
       head.innerHTML = '<tr><th>اليوم</th>' + cols.map(c => '<th>' + esc(c) + '</th>').join('') + '<th class="tot">إجمالي اليوم</th></tr>';
       body.innerHTML = days.map(d => {
         const ds = wrYmd(d), dow = d.getDay();
         return '<tr' + (dow === 5 ? ' class="wkend"' : '') + '><td>' + FR_DAYS[dow] + ' ' + wrDate(ds) + '</td>'
-          + cols.map(c => { const v = cell[ds + '|' + c] || 0; return '<td' + (v ? '' : ' class="zero"') + '>' + money(v) + '</td>'; }).join('')
-          + '<td class="tot">' + money(dayTot[ds] || 0) + '</td></tr>';
+          + cols.map(c => { const x = cell[ds + '|' + c]; const v = x ? show(x.a, x.b) : 0; return '<td' + (v ? neg(v) : ' class="zero"') + '>' + fmt(v) + '</td>'; }).join('')
+          + '<td class="tot"' + neg(show(dayA[ds] || 0, dayB[ds] || 0)) + '>' + fmt(show(dayA[ds] || 0, dayB[ds] || 0)) + '</td></tr>';
       }).join('');
-      foot.innerHTML = '<tr><td>الإجمالي</td>' + cols.map(c => '<td>' + wrMoney(colTot[c]) + '</td>').join('') + '<td class="tot">' + wrMoney(grand) + '</td></tr>';
-      const withSales = days.filter(d => dayTot[wrYmd(d)]).length;
-      const best = Object.keys(dayTot).sort((a, b) => dayTot[b] - dayTot[a])[0];
-      const card = (icon, label, val, sub) => '<div class="cash-method-card"><div class="cash-method-icon"><i class="fas ' + icon + '"></i></div><div class="cash-method-label">' + label + '</div><div class="cash-method-amount">' + val + '</div><div class="cash-method-sub">' + sub + '</div></div>';
+      foot.innerHTML = '<tr><td>الإجمالي</td>' + cols.map(c => '<td' + neg(show(colA[c] || 0, colB[c] || 0)) + '>' + (fmt(show(colA[c] || 0, colB[c] || 0)) === '-' ? '0' : fmt(show(colA[c] || 0, colB[c] || 0))) + '</td>').join('') + '<td class="tot">' + fmt(show(gA, gB)) + '</td></tr>';
+      const dayAct = d => pct ? dayB[d] || dayA[d] : dayA[d];
+      const withSales = days.filter(d => dayAct(wrYmd(d))).length;
+      const card = (icon, label, val, sub, red) => '<div class="cash-method-card"><div class="cash-method-icon"' + (red ? ' style="background:#FDECEA;color:#C5221F;"' : '') + '><i class="fas ' + icon + '"></i></div><div class="cash-method-label">' + label + '</div><div class="cash-method-amount"' + (red ? ' style="color:#C5221F;"' : '') + '>' + val + '</div><div class="cash-method-sub">' + sub + '</div></div>';
+      const eg = ' <small style="font-size:13px;">ج.م</small>';
+      if (isCost) {
+        const sN = rows.reduce((a, r) => a + r.n, 0), sC = rows.reduce((a, r) => a + r.cost, 0), sE = rows.reduce((a, r) => a + r.est, 0);
+        const miss = {}; rows.forEach(r => { if (r.miss) { const m = miss[r.s] || (miss[r.s] = { n: 0, k: 0 }); m.n += r.n; m.k += r.miss; } });
+        const mk = Object.keys(miss).sort((a, b) => miss[b].n - miss[a].n), mN = mk.reduce((a, k) => a + miss[k].n, 0);
+        const gp = sN - sC;
+        document.getElementById('frCards').innerHTML =
+          card('fa-receipt', 'صافي المبيعات', wrMoney(sN) + eg, withSales + ' يوم فيه حركة')
+          + card('fa-balance-scale-left', 'تكلفة المبيعات', wrMoney(sC) + eg, (sN ? Math.round(sC / sN * 1000) / 10 : 0) + '% من المبيعات')
+          + card('fa-chart-line', 'مجمل الربح', wrMoney(gp) + eg, 'هامش ' + (sN ? Math.round(gp / sN * 1000) / 10 : 0) + '%', gp < 0)
+          + card('fa-exclamation-triangle', 'أصناف من غير تكلفة', mk.length, mk.length ? 'مبيعاتهم ' + wrMoney(mN) + ' ج.م — اتحسبت تكلفتهم صفر' : 'كل الأصناف ليها تكلفة', mk.length > 0);
+        document.getElementById('frNote').innerHTML = !FR.withCost ? '<span style="color:var(--danger);">مفيش صلاحية على تكلفة المبيعات.</span>'
+          : 'التكلفة = تكلفة الصنف وقت البيع × الكمية (عمود Cost في المبيعات)' + (sE ? ' — منها <b>' + wrMoney(sE) + ' ج.م</b> لفواتير قديمة مكانش متسجل لها تكلفة فاتحسبت بالتكلفة الحالية في الأصناف' : '') + '. مجمل الربح = صافي المبيعات − التكلفة.'
+            + (mk.length ? '<br><i class="fas fa-exclamation-triangle" style="color:#C5221F;"></i> أصناف مالهاش تكلفة في شاشة الأصناف (حدد تكلفتها عشان الربح يطلع مظبوط): ' + mk.slice(0, 12).map(k => '<b>' + esc(k) + '</b> (' + wrMoney(miss[k].n) + ')').join('، ') + (mk.length > 12 ? ' و' + (mk.length - 12) + ' كمان' : '') : '');
+        return;
+      }
+      const best = Object.keys(dayA).sort((a, b) => dayA[b] - dayA[a])[0];
       document.getElementById('frCards').innerHTML =
-        card('fa-coins', FR.metric === 'paid' ? 'إجمالي المدفوع' : 'إجمالي المبيعات', wrMoney(grand) + ' <small style="font-size:13px;">ج.م</small>', days.length + ' يوم · ' + withSales + ' يوم فيه حركة')
-        + card('fa-calendar-day', 'متوسط اليوم', wrMoney(withSales ? grand / withSales : 0) + ' <small style="font-size:13px;">ج.م</small>', 'على الأيام اللي فيها حركة')
-        + card('fa-trophy', 'أعلى يوم', best ? wrMoney(dayTot[best]) + ' <small style="font-size:13px;">ج.م</small>' : '-', best ? FR_DAYS[new Date(best + 'T00:00:00').getDay()] + ' ' + wrDate(best) : '')
-        + card('fa-tags', 'أعلى تصنيف', cols[0] ? esc(cols[0]) : '-', cols[0] ? wrMoney(colTot[cols[0]]) + ' ج.م · ' + Math.round(colTot[cols[0]] / (grand || 1) * 100) + '%' : '');
-      document.getElementById('frNote').textContent = FR.metric === 'paid'
+        card('fa-coins', M === 'paid' ? 'إجمالي المدفوع' : 'إجمالي المبيعات', wrMoney(gA) + eg, days.length + ' يوم · ' + withSales + ' يوم فيه حركة')
+        + card('fa-calendar-day', 'متوسط اليوم', wrMoney(withSales ? gA / withSales : 0) + eg, 'على الأيام اللي فيها حركة')
+        + card('fa-trophy', 'أعلى يوم', best ? wrMoney(dayA[best]) + eg : '-', best ? FR_DAYS[new Date(best + 'T00:00:00').getDay()] + ' ' + wrDate(best) : '')
+        + card('fa-tags', 'أعلى تصنيف', cols[0] ? esc(cols[0]) : '-', cols[0] ? wrMoney(colA[cols[0]]) + ' ج.م · ' + Math.round(colA[cols[0]] / (gA || 1) * 100) + '%' : '');
+      document.getElementById('frNote').textContent = M === 'paid'
         ? 'المدفوع بتاريخ الفاتورة — مدفوع الفاتورة بيتوزع على أصنافها بنسبة صافي كل صنف، والتحصيل والحجز اللي من غير أصناف ليهم عمود لوحدهم.'
         : 'صافي الأصناف بتاريخ الفاتورة (بعد الخصم والإضافي) — من غير التحصيل والحجز.';
     }
