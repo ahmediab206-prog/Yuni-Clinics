@@ -1067,6 +1067,9 @@
     .svx .dc-item.ok { border-right: 4px solid var(--primary-green); background: var(--soft); }
     .svx .dc-item.skip .dc-grid, .svx .dc-item.skip textarea { opacity: .55; }
     .svx .dc-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
+    .svx .dc-acts { display: flex; gap: 8px; align-items: center; }
+    .svx .dc-del { border: 1px solid #F1C9C5; background: #FDECEA; color: #C5221F; border-radius: 8px; width: 32px; height: 30px; cursor: pointer; }
+    .svx .dc-del:hover { background: #F9D6D2; }
     .svx .dc-pkg { font-size: 12.5px; color: #555; background: var(--soft); border-radius: 8px; padding: 7px 10px; }
     .svx .dc-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
     .svx .cc-dev { font-size: 11.5px; color: #7A6F55; white-space: nowrap; }
@@ -13457,7 +13460,7 @@ loadData(true);
         + '</div></div></div>';
       if (pendingV.length) html += '<div class="cc-pend"><div><i class="fas fa-hourglass-half"></i> <b>' + pendingV.length + ' جلسة مستنية تأكيد</b><div class="cc-sub">'
         + pendingV.map(v => esc(v.service) + ' (' + ccDate(v.date) + ')').join('، ') + '</div></div>'
-        + (canSub('ClientCards', 'Today', 'edit') ? '<button class="btn" onclick="ccOpenDayForClient()"><i class="fas fa-check-double"></i> فتح للتأكيد</button>' : '') + '</div>';
+        + (canSub('ClientCards', 'Today', 'add') ? '<button class="btn" onclick="ccOpenDayForClient()"><i class="fas fa-check-double"></i> فتح للتأكيد</button>' : '') + '</div>';
       html += '<div class="cc-chips">' + ccSections().map(s => '<button type="button" class="cc-chip' + (CC.section === s[0] ? ' on' : '') + '" data-s="' + esc(s[0]) + '" onclick="ccSetSection(this.dataset.s)">' + s[1] + '</button>').join('') + '</div>';
       // الأرصدة
       html += '<div class="cc-h"><span><i class="fas fa-box-open"></i> الأرصدة' + (pk.filter(live).length ? ' (' + pk.filter(live).length + ')' : '') + '</span>'
@@ -14018,15 +14021,19 @@ loadData(true);
       ccDay.items = items;
       ccFillLists();
       const me = String(authUser && authUser.name || '').toLowerCase();
-      const editable = items.filter(i => i.status === 'Pending');
+      // الصلاحيات في تاب "اليوم": التأكيد = إضافة · تعديل اللي اتأكد = تعديل · الحذف = حذف
+      const canAdd = canSub('ClientCards', 'Today', 'add'), canEd = canSub('ClientCards', 'Today', 'edit');
+      const pend = items.filter(i => i.status === 'Pending'), done = items.filter(i => i.status !== 'Pending' && i.source !== 'Transfer');
       document.getElementById('ccDayTitle').innerHTML = '<i class="fas fa-id-card" style="color:var(--gold-accent);"></i> بطاقة ' + esc(ccDay.client) + ' — ' + ccDate(ccDay.date);
       document.getElementById('ccDayBody').innerHTML = items.map(v => ccDayItemHtml(v, me)).join('');
-      const canEd = canSub('ClientCards', 'Today', 'edit');
-      document.getElementById('ccdNote').innerHTML = !editable.length ? '<i class="fas fa-check-circle"></i> كل الجلسات اللي هنا اتأكدت.'
-        : !canEd ? '<i class="fas fa-lock"></i> التأكيد محتاج صلاحية تعديل على تاب "اليوم" في بطاقات العملاء.'
-        : '<i class="fas fa-info-circle"></i> كمّل البيانات واضغط تأكيد — بعدها بتنزل في سجل المتابعة وبتتخصم من الرصيد.';
-      document.getElementById('ccdSave').style.display = editable.length && canEd ? '' : 'none';
-      document.getElementById('ccdConfirm').style.display = editable.length && canEd ? '' : 'none';
+      document.getElementById('ccdNote').innerHTML = pend.length && !canAdd ? '<i class="fas fa-lock"></i> التأكيد محتاج صلاحية "إضافة" على تاب "اليوم" في بطاقات العملاء.'
+        : pend.length ? '<i class="fas fa-info-circle"></i> كمّل البيانات واضغط تأكيد — بعدها بتنزل في سجل المتابعة وبتتخصم من الرصيد.'
+        : done.length && canEd ? '<i class="fas fa-pen"></i> الجلسات دي اتأكدت — تقدر تعدّل بياناتها واضغط "حفظ التعديل".'
+        : '<i class="fas fa-check-circle"></i> كل الجلسات اللي هنا اتأكدت.';
+      const showSave = (pend.length && canAdd) || (done.length && canEd);
+      document.getElementById('ccdSave').style.display = showSave ? '' : 'none';
+      document.getElementById('ccdSave').innerHTML = pend.length && canAdd ? '<i class="fas fa-save"></i> حفظ من غير تأكيد' : '<i class="fas fa-save"></i> حفظ التعديل';
+      document.getElementById('ccdConfirm').style.display = pend.length && canAdd ? '' : 'none';
       document.getElementById('ccdConfirm').disabled = false;
       document.getElementById('ccdOverride').style.display = 'none';
       document.getElementById('ccdReason').value = '';
@@ -14035,11 +14042,14 @@ loadData(true);
       openModal('ccDayModal');
     }
     function ccDayItemHtml(v, me) {
-      const p = v.pkgInfo, pending = v.status === 'Pending', canEd = pending && canSub('ClientCards', 'Today', 'edit');
-      const avail = p && p.total !== '' ? cashRoundJs(p.remaining + (pending && v.qty !== '' ? Number(v.qty) : 0)) : '';
+      const p = v.pkgInfo, pending = v.status === 'Pending', skipped = v.status === 'Skipped';
+      const canEd = v.source !== 'Transfer' && (pending ? canSub('ClientCards', 'Today', 'add') : canSub('ClientCards', 'Today', 'edit'));
+      const canDel = v.source !== 'Transfer' && canSub('ClientCards', 'Today', 'delete');
+      const avail = p && p.total !== '' ? cashRoundJs(p.remaining + (!skipped && v.qty !== '' ? Number(v.qty) : 0)) : '';
       const st = pending ? '<span class="cc-badge warn">مستنية تأكيد</span>' : v.status === 'Skipped' ? '<span class="cc-badge done">' + (v.pkg ? 'مفيش جلسة' : 'اتحولت رصيد') + '</span>' : '<span class="cc-badge">اتأكدت</span>';
       let h = '<div class="dc-item ' + (pending ? 'pend' : 'ok') + '" data-id="' + esc(v.id) + '" data-avail="' + avail + '" data-unit="' + esc(p ? p.unit : '') + '">'
-        + '<div class="dc-top"><div><div class="cc-svc">' + esc(v.service) + '</div><div class="cc-sub">' + esc(ccSecName(v.speciality)) + ' · ' + (v.source === 'Sale' ? 'فاتورة ' + esc(v.invoice) : 'من البطاقة') + ' · سجّلها ' + esc(v.user || '—') + '</div></div>' + st + '</div>';
+        + '<div class="dc-top"><div><div class="cc-svc">' + esc(v.service) + '</div><div class="cc-sub">' + esc(ccSecName(v.speciality)) + ' · ' + (v.source === 'Sale' ? 'فاتورة ' + esc(v.invoice) : 'من البطاقة') + ' · سجّلها ' + esc(v.user || '—') + '</div></div>'
+        + '<div class="dc-acts">' + st + (canDel ? '<button type="button" class="dc-del" title="حذف الجلسة" onclick="ccDayDelete(\'' + esc(v.id) + '\')"><i class="fas fa-trash"></i></button>' : '') + '</div></div>';
       if (p) h += '<div class="dc-pkg"><i class="fas fa-box-open"></i> ' + esc(p.service) + ': ' + (p.total === '' ? 'بدون حد' : 'متاح ' + ccQty(avail, p.type) + ' من ' + ccNum(p.total)) + ' · ' + (CC_MODE_AR[p.mode] || '')
         + (p.expiry ? ' · ' + (p.status === 'expired' ? '<b style="color:var(--danger);">انتهى ' + ccDate(p.expiry) + '</b>' : 'ينتهي ' + ccDate(p.expiry)) : '') + '</div>';
       if (canEd) {
@@ -14047,16 +14057,17 @@ loadData(true);
         h += '<div class="dc-grid">'
           + '<div class="field"><label>تاريخ الجلسة</label><input type="date" class="dc-date" value="' + esc(v.date) + '" max="' + esc(CC.today || '') + '"></div>'
           + '<div class="field"><label>النوع</label><input type="text" class="dc-type" list="ccTypeList" value="' + esc(v.type) + '"></div>'
-          + (p && p.type === 'Pulses'
+          + (skipped ? '' : p && p.type === 'Pulses'
             ? CC_DEVICES.map(dv => '<div class="field"><label>نبضات ' + dv + '</label><input type="text" class="dc-dev" data-dev="' + dv + '" inputmode="numeric" value="' + esc(v.devices && v.devices[dv] !== '' && v.devices[dv] !== undefined ? v.devices[dv] : '') + '" oninput="ccDayDevSum(this)" placeholder="0"></div>').join('')
               + '<div class="field"><label>الإجمالي (نبضة) *</label><input type="text" class="dc-qty dc-total" readonly value="' + esc(v.qty) + '" data-orig="' + esc(v.qty) + '" tabindex="-1"></div>'
             : p ? '<div class="field"><label>الكمية المستخدمة (' + esc(p.unit) + ') *</label><input type="text" class="dc-qty" inputmode="decimal" value="' + esc(v.qty === '' && p.type === 'Sessions' ? 1 : v.qty) + '" oninput="ccDayCheck(this)" placeholder="' + (instant ? '' : 'مثال: 520') + '"></div>' : '')
           + '<div class="field"><label>الدكتور / الأخصائية</label><input type="text" class="dc-staff" list="ccStaffList" value="' + esc(v.staff) + '"></div>'
           + '<div class="field"><label>المتابعة الجاية</label><input type="date" class="dc-next" value="' + esc(v.next) + '"></div></div>'
           + '<div class="field"><label>الملاحظات</label><textarea class="dc-notes" rows="3" placeholder="المنطقة، إعدادات الجهاز، نوع البشرة، الحقن المستخدم، رد فعل البشرة...">' + esc(v.notes) + '</textarea></div>'
-          + (p && !instant ? '<label class="check-row dc-skipw"><input type="checkbox" class="dc-skip" onchange="ccDaySkip(this)"> مفيش جلسة النهارده (العميل اشترى الرصيد بس)</label>' : '')
-          + (!p && v.source === 'Sale' ? '<label class="check-row dc-skipw"><input type="checkbox" class="dc-skip" onchange="ccDaySkip(this)"> متعملتش النهارده — تفضل رصيد للعميل يستخدمها بعدين</label>' : '')
-          + '<div class="dc-warn"></div>';
+          + (pending && p && !instant ? '<label class="check-row dc-skipw"><input type="checkbox" class="dc-skip" onchange="ccDaySkip(this)"> مفيش جلسة النهارده (العميل اشترى الرصيد بس)</label>' : '')
+          + (pending && !p && v.source === 'Sale' ? '<label class="check-row dc-skipw"><input type="checkbox" class="dc-skip" onchange="ccDaySkip(this)"> متعملتش النهارده — تفضل رصيد للعميل يستخدمها بعدين</label>' : '')
+          + '<div class="dc-warn"></div>'
+          + (!pending && v.confirmedBy ? '<div class="cc-sub"><i class="fas fa-check"></i> أكدها ' + esc(v.confirmedBy) + ' — ' + esc(v.confirmedAt) + '</div>' : '');
       } else {
         h += '<div class="dc-view">'
           + (v.status !== 'Skipped' && v.qty !== '' ? '<div><b>الكمية:</b> ' + ccVisitQty(v) + '</div>' : '')
@@ -14099,27 +14110,37 @@ loadData(true);
       const out = [];
       document.querySelectorAll('#ccDayBody .dc-item').forEach(el => {
         const v = ccDay.items.find(i => i.id === el.dataset.id);
-        if (!v || v.status !== 'Pending' || !el.querySelector('.dc-notes')) return;
+        if (!v || !el.querySelector('.dc-notes')) return;
         const f = s => el.querySelector(s);
         const devEls = el.querySelectorAll('.dc-dev');
         const devices = devEls.length ? [...devEls].reduce((o, d) => { o[d.dataset.dev] = d.value.trim(); return o; }, {}) : undefined;
-        out.push({ id: v.id, date: f('.dc-date') ? f('.dc-date').value : v.date, type: f('.dc-type').value.trim(), qty: f('.dc-qty') ? f('.dc-qty').value.trim() : '', devices,
+        const it = { id: v.id, date: f('.dc-date') ? f('.dc-date').value : v.date, type: f('.dc-type').value.trim(), qty: f('.dc-qty') ? f('.dc-qty').value.trim() : '', devices,
           staff: f('.dc-staff').value.trim(), notes: f('.dc-notes').value, next: f('.dc-next').value,
-          skip: !!(f('.dc-skip') && f('.dc-skip').checked), override: reason, _svc: v.service, _pkg: !!v.pkg });
+          skip: !!(f('.dc-skip') && f('.dc-skip').checked), override: reason, _svc: v.service, _pkg: !!v.pkg, _done: v.status !== 'Pending' };
+        // الجلسات المتأكدة: بتتبعت بس لو اتغيرت
+        if (it._done) {
+          const same = (a, b) => String(a == null ? '' : a).trim() === String(b == null ? '' : b).trim();
+          const devSame = !devices || CC_DEVICES.every(dv => same(devices[dv], v.devices && v.devices[dv] !== undefined ? v.devices[dv] : ''));
+          if (same(it.date, v.date) && same(it.type, v.type) && (v.status === 'Skipped' || same(it.qty, v.qty)) && devSame && same(it.staff, v.staff) && same(it.notes, v.notes) && same(it.next, v.next)) return;
+        }
+        out.push(it);
       });
       return out;
     }
     async function ccDaySubmit(mode) {
       const items = ccDayCollect(mode === 'confirm');
-      if (!items.length) { showErr('ccdError', 'مفيش جلسات تتأكد هنا.'); return; }
+      if (!items.length) { showErr('ccdError', ccDay.items.some(i => i.status === 'Pending') ? 'مفيش جلسات تتأكد هنا.' : 'مفيش تعديل — غيّر حاجة الأول.'); return; }
+      const ed = items.filter(i => i._done && i._pkg && !i.qty);
+      if (ed.length) { showErr('ccdError', 'اكتب الكمية في: ' + ed.map(i => i._svc).join('، ')); return; }
       if (mode === 'confirm') {
-        const miss = items.filter(i => i._pkg && !i.skip && !i.qty);
+        const miss = items.filter(i => !i._done && i._pkg && !i.skip && !i.qty);
         if (miss.length) { showErr('ccdError', 'اكتب الكمية المستخدمة في: ' + miss.map(i => i._svc).join('، ') + ' — أو علّم "مفيش جلسة النهارده".'); return; }
         const today = CC.today || '';
         const fut = items.find(i => today && i.date > today);
         if (fut) { showErr('ccdError', '"' + fut._svc + '": التاريخ بعد النهارده.'); return; }
         if (items.some(i => !i.date)) { showErr('ccdError', 'اختار تاريخ الجلسة.'); return; }
-        if (!confirm('تأكيد ' + items.length + ' جلسة لـ ' + ccDay.client + '؟ بعد التأكيد التعديل والحذف من سجل المتابعة (حسب الصلاحية).')) return;
+        const nP = items.filter(i => !i._done).length, nE = items.length - nP;
+        if (!confirm('تأكيد ' + nP + ' جلسة لـ ' + ccDay.client + (nE ? ' + حفظ تعديل ' + nE + ' جلسة متأكدة' : '') + '؟')) return;
       }
       if (document.getElementById('ccdOverride').style.display === 'block' && !document.getElementById('ccdReason').value.trim() && document.querySelector('#ccDayBody .dc-warn:not(:empty)')) {
         showErr('ccdError', 'اكتب سبب التجاوز.'); document.getElementById('ccdReason').focus(); return;
@@ -14129,7 +14150,7 @@ loadData(true);
       btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
       try {
         const view = ccDay.from === 'today' ? 'today' : 'card';
-        const res = await svPost({ action: 'ccDayCard', mode, items: items.map(i => { const o = Object.assign({}, i); delete o._svc; delete o._pkg; return o; }), view, day: CC.day || '' });
+        const res = await svPost({ action: 'ccDayCard', mode, items: items.map(i => { const o = Object.assign({}, i); delete o._svc; delete o._pkg; delete o._done; return o; }), view, day: CC.day || '', to: CC.dayTo || '' });
         closeModal('ccDayModal');
         if (view === 'today') ccSetToday(res); else ccSetCard(res);
         toast(res.message || 'تم');
@@ -14144,6 +14165,22 @@ loadData(true);
       } finally { btn.disabled = false; btn.innerHTML = orig; }
     }
     function ccDayOpenClient() { const n = ccDay.client; closeModal('ccDayModal'); ccShowClient(n); }
+    // حذف جلسة من بطاقة اليوم (صلاحية "حذف" في تاب اليوم)
+    async function ccDayDelete(id) {
+      const v = ccDay.items.find(i => i.id === id);
+      if (!v) return;
+      const extra = v.status === 'Pending' ? '' : v.pkg ? '\nالكمية (' + (v.qty || 'الجلسة') + ') هترجع للرصيد.' : v.source === 'Sale' && v.status !== 'Skipped' ? '\nهترجع للعميل رصيد جلسة من الفاتورة.' : '';
+      if (!confirm('حذف جلسة "' + v.service + '" لـ ' + ccDay.client + ' (' + ccDate(v.date) + ')؟' + extra)) return;
+      try {
+        const view = ccDay.from === 'today' ? 'today' : 'card';
+        const res = await svPost({ action: 'ccDeleteVisit', id: id, fromDay: true, view: view, day: CC.day || '', to: CC.dayTo || '' });
+        if (view === 'today') ccSetToday(res); else ccSetCard(res);
+        toast(res.message || 'تم حذف الجلسة');
+        ccDay.items = ccDay.items.filter(i => i.id !== id);
+        if (!ccDay.items.length) closeModal('ccDayModal');
+        else document.querySelector('#ccDayBody .dc-item[data-id="' + CSS.escape(id) + '"]').remove();
+      } catch (e) { showErr('ccdError', e.message || 'تعذر الحذف'); }
+    }
 
     // ═══════════════════════════ الأصناف ═══════════════════════════
     // جدول لكل الخدمات والمنتجات (نفس شيت Services): إضافة بتأكيد إن الاسم مش موجود، إيقاف، وحذف لو ملوش حركات
