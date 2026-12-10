@@ -13356,7 +13356,10 @@ loadData(true);
       document.getElementById('ccHomeBtn').style.display = '';
       if (!keepView) { CC.tab = 'visits'; CC.showClosed = false; CC.section = 'all'; }
       const body = document.getElementById('ccBody');
-      if (!same) body.innerHTML = ccLoading('جاري تحميل بطاقة ' + esc(name) + '...');
+      // نفس العميل: البطاقة اللي معانا تتعرض فوراً وتتحدث من السيرفر في الخلفية — غير كده "جاري التحميل"
+      // (قبل كده كانت بتسيب اللي في الصفحة زي ما هو، فلما ترجع من تاب "اليوم" كانت بطاقات اليوم بتفضل ظاهرة تحت "العملاء")
+      if (same) ccRenderCard();
+      else body.innerHTML = ccLoading('جاري تحميل بطاقة ' + esc(name) + '...');
       try {
         const res = await ccGet({ action: 'clientCard', client: name });
         if (req === CC.req) ccSetCard(res);
