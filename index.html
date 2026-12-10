@@ -13905,7 +13905,7 @@ loadData(true);
       const ar = k => so.k === k ? (so.dir > 0 ? ' ▲' : ' ▼') : '';
       return '<div class="table-container"><table id="ccDayTable" class="cc-day-table"><thead><tr>' + cols.map(c => '<th style="cursor:pointer;" onclick="ccDaySort(\'' + c[0] + '\')">' + c[1] + '<span style="color:var(--gold-accent);">' + ar(c[0]) + '</span></th>').join('') + '</tr></thead><tbody>'
         + (rows.length ? rows.map(r => '<tr data-k="' + esc(r.key) + '" onclick="ccOpenDay(this.dataset.k)" style="cursor:pointer;' + (r.rawStatus === 'Pending' ? 'background:' + (r.overdue ? '#FDECEA' : '#FFF8E6') + ';' : '') + '">'
-          + '<td>' + ccDate(r.date) + '</td><td><b>' + esc(r.client) + '</b></td><td>' + esc(r.service) + '</td><td>' + esc(r.section || '') + '</td><td>' + esc(r.qtyTxt) + '</td>'
+          + '<td>' + ccDate(r.date) + '</td><td><b>' + esc(r.client) + '</b></td><td>' + esc(r.service) + '</td><td>' + esc(r.section || '') + '</td><td>' + (r.qtyTxt || '') + '</td>'
           + '<td>' + esc(r.status) + (r.overdue ? ' <span class="cc-badge expired">متأخرة</span>' : '') + '</td><td>' + esc(r.staff) + '</td><td>' + esc(r.invoice || 'من البطاقة') + '</td><td>' + esc(r.user) + '</td><td>' + esc(r.confirmedBy) + '</td><td>' + esc(r.confirmedAt) + '</td></tr>').join('')
           : '<tr><td colspan="11" style="text-align:center;color:#999;padding:18px;">مفيش بطاقات</td></tr>')
         + '</tbody><tfoot><tr><td colspan="11">' + rows.length + ' جلسة · ' + groups.length + ' بطاقة · مستنية ' + rows.filter(r => r.rawStatus === 'Pending').length + ' · اتأكدت ' + rows.filter(r => r.rawStatus === 'Confirmed').length + '</td></tr></tfoot></table></div>';
