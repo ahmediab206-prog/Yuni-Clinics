@@ -1047,6 +1047,8 @@
     .svx .cc-daypick input[type=date] { width: auto !important; max-width: 165px; flex: 0 0 auto; }
     .svx .cc-day-table td, .svx .cc-day-table th { white-space: nowrap; }
     .svx .cc-daypick input { padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--border-color); font-family: inherit; }
+    .svx .cc-daypick .cc-day-go.on { animation: ccGoPulse 1.2s ease-in-out infinite; }
+    @keyframes ccGoPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(31,77,58,.35); } 50% { box-shadow: 0 0 0 5px rgba(31,77,58,0); } }
     .svx .cc-stats .st.warn { background: #FFF8E6; border-color: #E8DCC0; }
     .svx .cc-grps { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
     .svx .cc-grp { border: 1px solid var(--border-color); border-right: 4px solid var(--primary-green); border-radius: 14px; padding: 12px 14px; background: #FFF; cursor: pointer; display: flex; flex-direction: column; gap: 8px; transition: box-shadow .2s, transform .2s; }
@@ -13875,6 +13877,19 @@ loadData(true);
     }
     function ccSetDay(v) { CC.day = v || ccToday(); CC.backlog = false; if (!v || (CC.dayTo && CC.dayTo < CC.day)) CC.dayTo = ''; ccLoadToday(); }
     function ccSetDayTo(v) { CC.dayTo = v || ''; CC.backlog = false; ccLoadToday(); }
+    // التاريخين بيتختاروا الأول وبعدين "عرض" — من غير تحميل مع كل تغيير
+    function ccDayDirty() {
+      const a = document.getElementById('ccDayInput'), b = document.getElementById('ccDayTo');
+      if (a && b) b.min = a.value || '';
+      const go = document.getElementById('ccDayGo');
+      if (go) go.classList.toggle('on', (a.value || '') !== (CC.day || '') || (b.value || '') !== (CC.dayTo || ''));
+    }
+    function ccApplyDays() {
+      let a = document.getElementById('ccDayInput').value || ccToday(), b = document.getElementById('ccDayTo').value || '';
+      if (b && b < a) [a, b] = [b, a];
+      CC.day = a; CC.dayTo = b && b > a ? b : ''; CC.backlog = false;
+      ccLoadToday();
+    }
     function ccSetPeriod(k) {   // اختصارات: النهارده / آخر 7 أيام / الشهر ده / الشهر اللي فات
       const t = ccToday(), d = new Date(t + 'T00:00:00'), f = x => x.getFullYear() + '-' + String(x.getMonth() + 1).padStart(2, '0') + '-' + String(x.getDate()).padStart(2, '0');
       CC.backlog = false;
@@ -13921,8 +13936,9 @@ loadData(true);
       const nPend = pend.reduce((s, g) => s + g.items.filter(i => i.status === 'Pending').length, 0);
       const nDone = groups.reduce((s, g) => s + g.items.filter(i => i.status === 'Confirmed').length, 0);
       let html = '<div class="cc-daybar"><div class="cc-chips">' + ccSections().map(s => '<button type="button" class="cc-chip' + (CC.daySection === s[0] ? ' on' : '') + '" data-s="' + esc(s[0]) + '" onclick="ccSetDaySection(this.dataset.s)">' + s[1] + '</button>').join('') + '</div>'
-        + '<div class="cc-daypick"><span class="cc-sub">من</span><input type="date" id="ccDayInput" value="' + esc(d.day) + '" onchange="ccSetDay(this.value)">'
-        + '<span class="cc-sub">إلى</span><input type="date" id="ccDayTo" value="' + esc(d.to || '') + '" min="' + esc(d.day) + '" onchange="ccSetDayTo(this.value)">'
+        + '<div class="cc-daypick"><span class="cc-sub">من</span><input type="date" id="ccDayInput" value="' + esc(d.day) + '" onchange="ccDayDirty()" onkeydown="if(event.key===\'Enter\')ccApplyDays()">'
+        + '<span class="cc-sub">إلى</span><input type="date" id="ccDayTo" value="' + esc(d.to || '') + '" min="' + esc(d.day) + '" onchange="ccDayDirty()" onkeydown="if(event.key===\'Enter\')ccApplyDays()">'
+        + '<button type="button" class="cc-chip cc-day-go" id="ccDayGo" onclick="ccApplyDays()"><i class="fas fa-search"></i> عرض</button>'
         + [['today', 'النهارده'], ['week', 'آخر 7 أيام'], ['month', 'الشهر ده'], ['last', 'الشهر اللي فات']].map(x => '<button type="button" class="cc-chip" onclick="ccSetPeriod(\'' + x[0] + '\')">' + x[1] + '</button>').join('') + '</div>'
         + '<div class="cc-chips"><button type="button" class="cc-chip' + (CC.dayView !== 'table' ? ' on' : '') + '" onclick="ccSetDayView(\'cards\')"><i class="fas fa-th-large"></i> بطاقات</button><button type="button" class="cc-chip' + (CC.dayView === 'table' ? ' on' : '') + '" onclick="ccSetDayView(\'table\')"><i class="fas fa-table"></i> جدول</button></div></div>';
       // المستنية من أيام برا الفترة: بتظهر بس لو طلبتها
