@@ -12149,6 +12149,8 @@ loadData(true);
       { page: 'pageSpecs',    table: '#spBody',                              name: 'التخصصات', file: 'Specialities' },
       { page: 'pageClients',  table: '#ccVisitsTable',                       name: 'سجل المتابعة', base: 'سجل المتابعة', file: 'Client-Visits' },
       { page: 'pageClients',  table: '#ccInvTable',                          name: 'فواتير العميل', base: 'فواتير العميل', file: 'Client-Invoices' },
+      { page: 'pageClients', table: '#ccDayExportNone', name: 'بطاقات العملاء', file: 'Client-Cards', data: ccDayExportData, title: () => ccDayTitle(),
+        fileTag: () => { const d = CC.dayData || {}; return (d.day || '') + (d.to ? '_' + d.to : '') + (CC.daySection === 'all' ? '' : '-' + CC.daySection); } },
       { page: 'pagePurchases', table: '#puInvTable', name: 'فواتير المشتريات', file: 'Purchases', fileTag: () => PU.from + '_' + PU.to, title: () => 'فواتير المشتريات — من ' + PU.from + ' إلى ' + PU.to, foot: true },
       { page: 'pagePurchases', table: '#puStkTable', name: 'المخزون', file: 'Stock', fileTag: () => puToday(), title: () => 'أرصدة المخزون — ' + puToday(), foot: true },
       { page: 'pagePurchases', table: '#puSupTable', name: 'الموردين', file: 'Suppliers', fileTag: () => puToday(), title: () => 'أرصدة الموردين — ' + puToday(), foot: true },
@@ -12176,6 +12178,7 @@ loadData(true);
     }
     // بيقرا الجدول زي ما هو ظاهر: العناوين + الصفوف الظاهرة
     function xpRead(cfg) {
+      if (cfg.data) return cfg.data();   // جداول بتتبني من الداتا (زي بطاقات اليوم) — مش من الصفحة
       const table = xpTable(cfg);
       if (!table) return null;
       const ths = [...table.querySelectorAll('thead tr:last-child th')];
@@ -13908,6 +13911,36 @@ loadData(true);
       ccRenderToday();
     }
     // عرض الجدول: كل جلسة سطر — بيترتب بأي عمود
+    // ── تصدير بطاقات الفترة (Excel / PDF) — نفس الفلتر والترتيب، شغال في عرض البطاقات والجدول
+    function ccDayGroups() {
+      const d = CC.dayData;
+      if (!d) return [];
+      const inSec = it => CC.daySection === 'all' || it.speciality === CC.daySection;
+      return d.groups.map(g => Object.assign({}, g, { items: g.items.filter(inSec) })).filter(g => g.items.length);
+    }
+    function ccDayExportData() {
+      const groups = ccDayGroups();
+      const ST = { Pending: 'مستنية', Confirmed: 'اتأكدت', Skipped: 'متعملتش' };
+      const rows = [];
+      groups.forEach(g => g.items.forEach(i => rows.push({ date: i.date, client: g.client, service: i.service, section: i.speciality ? specLabel(i.speciality) : '',
+        qty: i.qty === '' ? '' : Number(i.qty), qtyTxt: i.qty !== '' ? ccVisitQty(i).replace(/<[^>]*>/g, '') : '', status: (ST[i.status] || i.status) + (g.overdue && i.status === 'Pending' ? ' (متأخرة)' : ''), rawStatus: i.status,
+        staff: i.staff || '', invoice: i.invoice || 'من البطاقة', user: i.user || '', confirmedBy: i.confirmedBy || '', confirmedAt: (i.confirmedAt || '').slice(0, 16) })));
+      const so = CC.daySort || { k: 'date', dir: -1 };
+      rows.sort((a, b) => { const x = a[so.k], y = b[so.k]; const c = (typeof x === 'number' && typeof y === 'number') ? x - y : String(x == null ? '' : x).localeCompare(String(y == null ? '' : y), 'ar', { numeric: true }); return c * so.dir || a.client.localeCompare(b.client, 'ar'); });
+      const headers = ['التاريخ', 'العميل', 'الخدمة', 'القسم', 'الكمية', 'الحالة', 'المتخصص / الدكتور', 'الفاتورة', 'سجّل', 'أكّد', 'وقت التأكيد'];
+      const out = rows.map(r => [ccDate(r.date), r.client, r.service, r.section, r.qtyTxt, r.status, r.staff, r.invoice, r.user, r.confirmedBy, r.confirmedAt]);
+      const foot = rows.length ? [[rows.length + ' جلسة', groups.length + ' بطاقة', 'مستنية ' + rows.filter(r => r.rawStatus === 'Pending').length, 'اتأكدت ' + rows.filter(r => r.rawStatus === 'Confirmed').length, '', '', '', '', '', '', '']] : [];
+      return { headers: headers, rows: out, foot: foot };
+    }
+    function ccDayTitle() {
+      const d = CC.dayData || {};
+      const sec = CC.daySection === 'all' ? '' : ' — ' + ((ccSections().find(s => s[0] === CC.daySection) || [])[1] || CC.daySection);
+      return 'بطاقات العملاء — ' + (d.to ? 'من ' + ccDate(d.day) + ' إلى ' + ccDate(d.to) : 'يوم ' + ccDate(d.day)) + sec;
+    }
+    function ccDayExport(kind, btn) {
+      const i = EXPORT_TABLES.findIndex(c => c.data === ccDayExportData);
+      if (kind === 'pdf') exportPdf(i); else exportExcel(i, btn);
+    }
     function ccDayTable(groups) {
       const ST = { Pending: 'مستنية', Confirmed: 'اتأكدت', Skipped: 'متعملتش' };
       const rows = [];
@@ -13940,7 +13973,8 @@ loadData(true);
         + '<span class="cc-sub">إلى</span><input type="date" id="ccDayTo" value="' + esc(d.to || '') + '" min="' + esc(d.day) + '" onchange="ccDayDirty()" onkeydown="if(event.key===\'Enter\')ccApplyDays()">'
         + '<button type="button" class="cc-chip cc-day-go" id="ccDayGo" onclick="ccApplyDays()"><i class="fas fa-search"></i> عرض</button>'
         + [['today', 'النهارده'], ['week', 'آخر 7 أيام'], ['month', 'الشهر ده'], ['last', 'الشهر اللي فات']].map(x => '<button type="button" class="cc-chip" onclick="ccSetPeriod(\'' + x[0] + '\')">' + x[1] + '</button>').join('') + '</div>'
-        + '<div class="cc-chips"><button type="button" class="cc-chip' + (CC.dayView !== 'table' ? ' on' : '') + '" onclick="ccSetDayView(\'cards\')"><i class="fas fa-th-large"></i> بطاقات</button><button type="button" class="cc-chip' + (CC.dayView === 'table' ? ' on' : '') + '" onclick="ccSetDayView(\'table\')"><i class="fas fa-table"></i> جدول</button></div></div>';
+        + '<div class="cc-chips"><button type="button" class="cc-chip' + (CC.dayView !== 'table' ? ' on' : '') + '" onclick="ccSetDayView(\'cards\')"><i class="fas fa-th-large"></i> بطاقات</button><button type="button" class="cc-chip' + (CC.dayView === 'table' ? ' on' : '') + '" onclick="ccSetDayView(\'table\')"><i class="fas fa-table"></i> جدول</button>'
+        + '<button type="button" class="xp-btn xl" onclick="ccDayExport(\'xl\', this)" title="تصدير البطاقات الظاهرة لـ Excel"><i class="fas fa-file-excel"></i> Excel</button><button type="button" class="xp-btn pdf" onclick="ccDayExport(\'pdf\')" title="تصدير البطاقات الظاهرة لـ PDF"><i class="fas fa-file-pdf"></i> PDF</button></div></div>';
       // المستنية من أيام برا الفترة: بتظهر بس لو طلبتها
       if (d.backlog) html += '<div class="wr-note" style="margin:6px 0 10px;"><i class="fas fa-history"></i> ظاهر معاها المستنية تأكيد من أيام تانية — <a href="#" onclick="ccSetBacklog(false); return false;">اعرض ' + when + ' بس</a></div>';
       else if (d.otherPending) html += '<div class="wr-note" style="margin:6px 0 10px;color:#B06000;"><i class="fas fa-exclamation-circle"></i> فيه ' + d.otherPending + ' جلسة مستنية تأكيد من أيام تانية — <a href="#" onclick="ccSetBacklog(true); return false;">اعرضهم</a></div>';
