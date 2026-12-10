@@ -1068,6 +1068,11 @@
     .svx .dc-item.skip .dc-grid, .svx .dc-item.skip textarea { opacity: .55; }
     .svx .dc-top { display: flex; justify-content: space-between; gap: 8px; align-items: flex-start; }
     .svx .dc-acts { display: flex; gap: 8px; align-items: center; }
+    .svx .dc-pick { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border-radius: 20px; background: #EEF4F0; color: var(--primary-green); font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .svx .dc-pick input { width: 16px; height: 16px; accent-color: var(--primary-green); }
+    .svx .dc-item.hold { border-right-color: #BBB; }
+    .svx .dc-item.hold .dc-pick { background: #F1F1F1; color: #888; }
+    .svx .dc-item.hold .dc-grid, .svx .dc-item.hold .field, .svx .dc-item.hold .dc-pkg { opacity: .5; }
     .svx .dc-del { border: 1px solid #F1C9C5; background: #FDECEA; color: #C5221F; border-radius: 8px; width: 32px; height: 30px; cursor: pointer; }
     .svx .dc-del:hover { background: #F9D6D2; }
     .svx .dc-pkg { font-size: 12.5px; color: #555; background: var(--soft); border-radius: 8px; padding: 7px 10px; }
@@ -14024,9 +14029,11 @@ loadData(true);
       // الصلاحيات في تاب "اليوم": التأكيد = إضافة · تعديل اللي اتأكد = تعديل · الحذف = حذف
       const canAdd = canSub('ClientCards', 'Today', 'add'), canEd = canSub('ClientCards', 'Today', 'edit');
       const pend = items.filter(i => i.status === 'Pending'), done = items.filter(i => i.status !== 'Pending' && i.source !== 'Transfer');
+      ccDay.multi = canAdd && pend.length > 1;   // أكتر من جلسة مستنية: كل جلسة ليها "تأكيد" تقدر تشيله وتسيبها مستنية
       document.getElementById('ccDayTitle').innerHTML = '<i class="fas fa-id-card" style="color:var(--gold-accent);"></i> بطاقة ' + esc(ccDay.client) + ' — ' + ccDate(ccDay.date);
       document.getElementById('ccDayBody').innerHTML = items.map(v => ccDayItemHtml(v, me)).join('');
       document.getElementById('ccdNote').innerHTML = pend.length && !canAdd ? '<i class="fas fa-lock"></i> التأكيد محتاج صلاحية "إضافة" على تاب "اليوم" في بطاقات العملاء.'
+        : pend.length > 1 ? '<i class="fas fa-info-circle"></i> كمّل البيانات واضغط تأكيد. عايز تأكد جلسة وتسيب التانية؟ شيل علامة "تأكيد" من اللي هتفضل مستنية.'
         : pend.length ? '<i class="fas fa-info-circle"></i> كمّل البيانات واضغط تأكيد — بعدها بتنزل في سجل المتابعة وبتتخصم من الرصيد.'
         : done.length && canEd ? '<i class="fas fa-pen"></i> الجلسات دي اتأكدت — تقدر تعدّل بياناتها واضغط "حفظ التعديل".'
         : '<i class="fas fa-check-circle"></i> كل الجلسات اللي هنا اتأكدت.';
@@ -14034,7 +14041,7 @@ loadData(true);
       document.getElementById('ccdSave').style.display = showSave ? '' : 'none';
       document.getElementById('ccdSave').innerHTML = pend.length && canAdd ? '<i class="fas fa-save"></i> حفظ من غير تأكيد' : '<i class="fas fa-save"></i> حفظ التعديل';
       document.getElementById('ccdConfirm').style.display = pend.length && canAdd ? '' : 'none';
-      document.getElementById('ccdConfirm').disabled = false;
+      document.getElementById('ccdConfirm').disabled = false; document.getElementById('ccdConfirm').innerHTML = '<i class="fas fa-check-double"></i> تأكيد';
       document.getElementById('ccdOverride').style.display = 'none';
       document.getElementById('ccdReason').value = '';
       showErr('ccdError', '');
@@ -14049,7 +14056,7 @@ loadData(true);
       const st = pending ? '<span class="cc-badge warn">مستنية تأكيد</span>' : v.status === 'Skipped' ? '<span class="cc-badge done">' + (v.pkg ? 'مفيش جلسة' : 'اتحولت رصيد') + '</span>' : '<span class="cc-badge">اتأكدت</span>';
       let h = '<div class="dc-item ' + (pending ? 'pend' : 'ok') + '" data-id="' + esc(v.id) + '" data-avail="' + avail + '" data-unit="' + esc(p ? p.unit : '') + '">'
         + '<div class="dc-top"><div><div class="cc-svc">' + esc(v.service) + '</div><div class="cc-sub">' + esc(ccSecName(v.speciality)) + ' · ' + (v.source === 'Sale' ? 'فاتورة ' + esc(v.invoice) : 'من البطاقة') + ' · سجّلها ' + esc(v.user || '—') + '</div></div>'
-        + '<div class="dc-acts">' + st + (canDel ? '<button type="button" class="dc-del" title="حذف الجلسة" onclick="ccDayDelete(\'' + esc(v.id) + '\')"><i class="fas fa-trash"></i></button>' : '') + '</div></div>';
+        + '<div class="dc-acts">' + (pending && canEd && ccDay.multi ? '<label class="dc-pick" title="شيل العلامة عشان الجلسة دي تفضل مستنية"><input type="checkbox" class="dc-pickc" checked onchange="ccDayPick(this)"> تأكيد</label>' : st) + (canDel ? '<button type="button" class="dc-del" title="حذف الجلسة" onclick="ccDayDelete(\'' + esc(v.id) + '\')"><i class="fas fa-trash"></i></button>' : '') + '</div></div>';
       if (p) h += '<div class="dc-pkg"><i class="fas fa-box-open"></i> ' + esc(p.service) + ': ' + (p.total === '' ? 'بدون حد' : 'متاح ' + ccQty(avail, p.type) + ' من ' + ccNum(p.total)) + ' · ' + (CC_MODE_AR[p.mode] || '')
         + (p.expiry ? ' · ' + (p.status === 'expired' ? '<b style="color:var(--danger);">انتهى ' + ccDate(p.expiry) + '</b>' : 'ينتهي ' + ccDate(p.expiry)) : '') + '</div>';
       if (canEd) {
@@ -14116,7 +14123,8 @@ loadData(true);
         const devices = devEls.length ? [...devEls].reduce((o, d) => { o[d.dataset.dev] = d.value.trim(); return o; }, {}) : undefined;
         const it = { id: v.id, date: f('.dc-date') ? f('.dc-date').value : v.date, type: f('.dc-type').value.trim(), qty: f('.dc-qty') ? f('.dc-qty').value.trim() : '', devices,
           staff: f('.dc-staff').value.trim(), notes: f('.dc-notes').value, next: f('.dc-next').value,
-          skip: !!(f('.dc-skip') && f('.dc-skip').checked), override: reason, _svc: v.service, _pkg: !!v.pkg, _done: v.status !== 'Pending' };
+          skip: !!(f('.dc-skip') && f('.dc-skip').checked), override: reason, _svc: v.service, _pkg: !!v.pkg, _done: v.status !== 'Pending',
+          hold: !!(f('.dc-pickc') && !f('.dc-pickc').checked) };
         // الجلسات المتأكدة: بتتبعت بس لو اتغيرت
         if (it._done) {
           const same = (a, b) => String(a == null ? '' : a).trim() === String(b == null ? '' : b).trim();
@@ -14133,14 +14141,15 @@ loadData(true);
       const ed = items.filter(i => i._done && i._pkg && !i.qty);
       if (ed.length) { showErr('ccdError', 'اكتب الكمية في: ' + ed.map(i => i._svc).join('، ')); return; }
       if (mode === 'confirm') {
-        const miss = items.filter(i => !i._done && i._pkg && !i.skip && !i.qty);
+        if (items.some(i => !i._done) && !items.some(i => !i._done && !i.hold)) { showErr('ccdError', 'علّم "تأكيد" على جلسة واحدة على الأقل.'); return; }
+        const miss = items.filter(i => !i._done && !i.hold && i._pkg && !i.skip && !i.qty);
         if (miss.length) { showErr('ccdError', 'اكتب الكمية المستخدمة في: ' + miss.map(i => i._svc).join('، ') + ' — أو علّم "مفيش جلسة النهارده".'); return; }
         const today = CC.today || '';
         const fut = items.find(i => today && i.date > today);
         if (fut) { showErr('ccdError', '"' + fut._svc + '": التاريخ بعد النهارده.'); return; }
         if (items.some(i => !i.date)) { showErr('ccdError', 'اختار تاريخ الجلسة.'); return; }
-        const nP = items.filter(i => !i._done).length, nE = items.length - nP;
-        if (!confirm('تأكيد ' + nP + ' جلسة لـ ' + ccDay.client + (nE ? ' + حفظ تعديل ' + nE + ' جلسة متأكدة' : '') + '؟')) return;
+        const nP = items.filter(i => !i._done && !i.hold).length, nH = items.filter(i => i.hold).length, nE = items.filter(i => i._done).length;
+        if (!confirm('تأكيد ' + nP + ' جلسة لـ ' + ccDay.client + (nH ? ' (و' + nH + ' هتفضل مستنية)' : '') + (nE ? ' + حفظ تعديل ' + nE + ' جلسة متأكدة' : '') + '؟')) return;
       }
       if (document.getElementById('ccdOverride').style.display === 'block' && !document.getElementById('ccdReason').value.trim() && document.querySelector('#ccDayBody .dc-warn:not(:empty)')) {
         showErr('ccdError', 'اكتب سبب التجاوز.'); document.getElementById('ccdReason').focus(); return;
@@ -14163,6 +14172,12 @@ loadData(true);
           document.getElementById('ccdReason').focus();
         } else showErr('ccdError', m);
       } finally { btn.disabled = false; btn.innerHTML = orig; }
+    }
+    function ccDayPick(cb) {
+      const el = cb.closest('.dc-item');
+      el.classList.toggle('hold', !cb.checked);
+      const n = document.querySelectorAll('#ccDayBody .dc-pickc:checked').length, all = document.querySelectorAll('#ccDayBody .dc-pickc').length;
+      document.getElementById('ccdConfirm').innerHTML = '<i class="fas fa-check-double"></i> ' + (n === all ? 'تأكيد' : 'تأكيد ' + n + ' من ' + all);
     }
     function ccDayOpenClient() { const n = ccDay.client; closeModal('ccDayModal'); ccShowClient(n); }
     // حذف جلسة من بطاقة اليوم (صلاحية "حذف" في تاب اليوم)
