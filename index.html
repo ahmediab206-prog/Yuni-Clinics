@@ -2864,7 +2864,7 @@ loadData(true);
             <tbody id="emBody"></tbody>
           </table>
         </div>
-        <div class="hint" style="margin-top:10px; font-size:12px; color:#9A937D;"><i class="fas fa-info-circle"></i> الموظف الموقوف مش بيظهر في الفاتورة ولا التخصصات (بيفضل في المرتبات لحسابه الأخير). لو غيّرت اسم موظف بيتغير في كل حركاته القديمة (المبيعات والمرتبات والبطاقات — ولو ليه حساب: حسابه وكل اللي سجّله).</div>
+        <div class="hint" style="margin-top:10px; font-size:12px; color:#9A937D;"><i class="fas fa-info-circle"></i> الموظف الموقوف مش بيظهر في الفاتورة ولا التخصصات ولا المرتبات (حركاته القديمة بتفضل زي ما هي). لو غيّرت اسم موظف بيتغير في كل حركاته القديمة (المبيعات والمرتبات والبطاقات — ولو ليه حساب: حسابه وكل اللي سجّله).</div>
       </div>
     </section>
 
@@ -3640,17 +3640,18 @@ loadData(true);
                 <th><div class="th-content" onclick="openPayrollFilter('pr_amount', event)"><span>Amount</span><i class="fas fa-filter filter-icon" id="icon_pr_amount"></i></div></th>
                 <th><div class="th-content" onclick="openPayrollFilter('pr_user', event)"><span>User</span><i class="fas fa-filter filter-icon" id="icon_pr_user"></i></div></th>
                 <th><div class="th-content" onclick="openPayrollFilter('pr_editby', event)"><span>Edit by</span><i class="fas fa-filter filter-icon" id="icon_pr_editby"></i></div></th>
+                <th class="pr-act-col">إجراءات</th>
               </tr>
             </thead>
             <tbody id="payrollTableBody">
-              <tr><td colspan="10" style="text-align:center; color:#999;">لا توجد بيانات بعد</td></tr>
+              <tr><td colspan="11" style="text-align:center; color:#999;">لا توجد بيانات بعد</td></tr>
             </tbody>
             <tfoot>
               <tr>
                 <td colspan="6"><strong>الإجمالي</strong></td>
                 <td id="foot_pr_days"><strong>0</strong></td>
                 <td id="foot_pr_amount"><strong>0.00</strong></td>
-                <td colspan="2"></td>
+                <td colspan="3"></td>
               </tr>
             </tfoot>
           </table>
@@ -4324,6 +4325,41 @@ loadData(true);
     </div>
   </div>
 
+  <!-- تعديل حركة Payroll -->
+  <div id="prEditModal" class="modal-overlay-generic" style="z-index:10006;">
+    <div class="modal-card-generic" style="max-width:560px;">
+      <h3 id="peTitle">تعديل حركة Payroll</h3>
+      <div class="modal-fields">
+        <div class="pu-grid2">
+          <div class="cx-field"><label for="peDate">Payroll Date</label><input type="date" id="peDate"></div>
+          <div class="cx-field"><label for="peType">النوع</label><select id="peType" onchange="peTypeChg()"><option value="خصم">خصم</option><option value="مكافأة">مكافأة</option><option value="أوفرتايم">أوفرتايم</option><option value="سلفة">سلفة</option></select></div>
+        </div>
+        <div class="cx-field"><label for="peEmp">الموظف</label><select id="peEmp"></select></div>
+        <div class="cx-field"><label for="peSt">البيان</label><input type="text" id="peSt"></div>
+        <div id="peValWrap">
+          <div class="pu-grid2">
+            <div class="cx-field"><label for="peDays">الأيام</label><input type="number" id="peDays" min="0" step="0.5" placeholder="0" oninput="if(this.value)document.getElementById('peAmt').value=''"></div>
+            <div class="cx-field"><label for="peAmt">أو المبلغ</label><input type="number" id="peAmt" min="0" step="0.01" placeholder="0" oninput="if(this.value)document.getElementById('peDays').value=''"></div>
+          </div>
+        </div>
+        <div id="peAdvWrap" style="display:none;">
+          <div class="pu-grid2">
+            <div class="cx-field"><label for="peCash">نقدي</label><input type="number" id="peCash" min="0" step="0.01" placeholder="0" oninput="peTotal()"></div>
+            <div class="cx-field"><label for="peWallet">محفظة</label><input type="number" id="peWallet" min="0" step="0.01" placeholder="0" oninput="peTotal()"></div>
+            <div class="cx-field"><label for="peInsta">انستاباي</label><input type="number" id="peInsta" min="0" step="0.01" placeholder="0" oninput="peTotal()"></div>
+            <div class="cx-field"><label for="pePOS">POS</label><input type="number" id="pePOS" min="0" step="0.01" placeholder="0" oninput="peTotal()"></div>
+          </div>
+          <div class="cx-hint" id="peTotalTxt" style="margin:6px 0;"></div>
+          <div class="cx-field"><label for="peFrom">النقدي اتصرف من</label><select id="peFrom"></select></div>
+        </div>
+        <div class="modal-error-msg" id="peError"></div>
+        <div class="modal-actions-row">
+          <button class="submit-btn" style="flex:2;" id="peSave" onclick="peSave()"><i class="fas fa-save"></i> حفظ التعديل</button>
+          <button class="reset-btn" style="flex:1;" onclick="closeModal('prEditModal')">إلغاء</button>
+        </div>
+      </div>
+    </div>
+  </div>
   <div id="editExpenseModal" class="modal-overlay-generic" style="z-index:10005;">
     <div class="modal-card-generic" style="max-width:460px;">
       <h3 id="eeTitle">تعديل المصروف</h3>
@@ -5432,6 +5468,7 @@ loadData(true);
         document.getElementById('btnPagePayroll').classList.add('active');
         fetchPayrollData();
         populatePayrollEmployees();
+        prLoadCustodians();
       } else if (pageId === 'pageData') {
         document.getElementById('btnPageData').classList.add('active');
         fetchLogsFromSheet();
@@ -10111,16 +10148,136 @@ loadData(true);
         unique = [...new Set([...(allDoctors || []), ...(allSpecialists || [])])];
       }
       unique.sort((a, b) => a.localeCompare(b, 'ar'));
-      // الموقوف بيفضل في المرتبات (حسابه الأخير) بس مكتوب جنبه
+      // الموظف الموقوف مش بيظهر في المرتبات (حركاته القديمة بتفضل في الجدول)
       const stopped = new Set((globalData || []).filter(r => r['Employee Name'] && !empActive(r)).map(r => String(r['Employee Name']).trim())
         .filter(n => !(globalData || []).some(r => String(r['Employee Name'] || '').trim() === n && empActive(r))));
-      unique.forEach(emp => {
+      unique.filter(emp => !stopped.has(emp)).forEach(emp => {
         const opt = document.createElement('option');
         opt.value = emp;
-        opt.textContent = emp + (stopped.has(emp) ? ' (موقوف)' : '');
+        opt.textContent = emp;
         sel.appendChild(opt);
       });
       if (current) sel.value = current;
+    }
+
+    // ── تعديل / حذف حركات Payroll (والسلفة بتتظبط معاها في النقدية) ──
+    let peNum = '', peRow = null, peInfo = null;
+    function prPost(payload, btn, errId) {
+      return new Promise(resolve => {
+        const run = async pass => {
+          if (pass) payload.overridePassword = pass;
+          const orig = btn ? btn.innerHTML : '';
+          if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...'; }
+          if (errId) showErr(errId, '');
+          try {
+            const r = await (await apiPost(payload)).json();
+            if (r.status === 'success') { resolve(r); return; }
+            if (r.needsPassword) { if (pass) toast(r.message || 'كلمة المرور غير صحيحة', true); openMasterPasswordModal(p => run(p)); return; }
+            throw new Error(String(r.message || 'تعذر الحفظ').replace(/^Error:\s*/, ''));
+          } catch (e) { if (errId) showErr(errId, e.message); else alert('❌ ' + e.message); resolve(null); }
+          finally { if (btn) { btn.disabled = false; btn.innerHTML = orig; } }
+        };
+        run('');
+      });
+    }
+    function prRowByNum(num) { return (payrollData || []).find(r => String(r['Num']) === String(num)) || null; }
+    async function prOpenEdit(num) {
+      const r = prRowByNum(num);
+      if (!r || !can('Payroll', 'edit')) return;
+      peNum = String(num); peRow = r; peInfo = null;
+      document.getElementById('peTitle').innerHTML = '<i class="fas fa-pen" style="color:var(--gold-accent);"></i> تعديل حركة Payroll رقم ' + esc(peNum);
+      // التاريخ ممكن ييجي نص (2026-12-13) أو تاريخ كامل بتوقيت UTC — بنحوله لليوم المحلي
+      const raw = String(r['Payroll Date'] || '');
+      let d = raw.slice(0, 10);
+      if (/T\d{2}:/.test(raw) || !/^\d{4}-\d{2}-\d{2}$/.test(d)) { const dt = new Date(raw); d = isNaN(dt.getTime()) ? '' : wrYmd(dt); }
+      document.getElementById('peDate').value = d;
+      document.getElementById('peType').value = String(r['Type'] || '');
+      document.getElementById('peSt').value = String(r['Statement'] || '');
+      // الموظفين الشغالين + الموظف الحالي حتى لو موقوف
+      const src = document.getElementById('payrollEmployee');
+      const emps = [...src.options].map(o => o.value).filter(Boolean), cur = String(r['Employee'] || '');
+      if (cur && emps.indexOf(cur) === -1) emps.unshift(cur);
+      document.getElementById('peEmp').innerHTML = emps.map(n => '<option value="' + esc(n) + '">' + esc(n) + '</option>').join('');
+      document.getElementById('peEmp').value = cur;
+      const days = parseFloat(r['Payroll - Days']) || 0, amt = parseFloat(r['Payroll - Amount']) || 0;
+      document.getElementById('peDays').value = days || ''; document.getElementById('peAmt').value = days ? '' : (amt || '');
+      ['peCash', 'peWallet', 'peInsta', 'pePOS'].forEach(id => { document.getElementById(id).value = ''; });
+      document.getElementById('peFrom').innerHTML = '<option value="keep">نفس العهدة</option>';
+      showErr('peError', '');
+      peTypeChg();
+      openModal('prEditModal');
+      // السلفة: طرق الدفع والعهدة من النقدية
+      try {
+        const res = await ccGet({ action: 'payrollCash', num: peNum });
+        if (peNum !== String(num)) return;
+        peInfo = res;
+        const P = res.parts || {};
+        const any = ['Cash', 'Wallet', 'InstaPay', 'POS'].some(k => P[k]);
+        [['peCash', 'Cash'], ['peWallet', 'Wallet'], ['peInsta', 'InstaPay'], ['pePOS', 'POS']].forEach(([id, k]) => { document.getElementById(id).value = P[k] ? P[k] : ''; });
+        if (!any && String(r['Type']) === 'سلفة') document.getElementById('peCash').value = amt || '';
+        const fmt = v => (Math.round(v * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        const curC = res.custodian || '';
+        document.getElementById('peFrom').innerHTML = (curC ? '<option value="keep">نفس العهدة (' + esc(curC === 'الخزنة' ? 'الخزنة' : 'عهدة ' + curC) + ')</option>' : '<option value="keep">عهدة اللي سجّلها</option>')
+          + '<option value="me">عهدتي</option><option value="safe">الخزنة</option>'
+          + ((res.custodians || []).length ? '<optgroup label="عهد الموظفين">' + res.custodians.map(x => '<option value="user:' + esc(x.name) + '">عهدة ' + esc(x.name) + ' — ' + fmt(x.bal) + '</option>').join('') + '</optgroup>' : '');
+        peTotal();
+      } catch (_) {}
+    }
+    function peTypeChg() {
+      const adv = document.getElementById('peType').value === 'سلفة';
+      document.getElementById('peAdvWrap').style.display = adv ? '' : 'none';
+      document.getElementById('peValWrap').style.display = adv ? 'none' : '';
+      if (adv) peTotal();
+    }
+    function peTotal() {
+      const t = ['peCash', 'peWallet', 'peInsta', 'pePOS'].reduce((a, id) => a + (parseFloat(document.getElementById(id).value) || 0), 0);
+      document.getElementById('peTotalTxt').innerHTML = 'إجمالي السلفة: <b>' + t.toFixed(2) + ' ج.م</b>';
+      document.getElementById('peFrom').closest('.cx-field').style.display = (parseFloat(document.getElementById('peCash').value) || 0) > 0 ? '' : 'none';
+      return t;
+    }
+    async function peSave() {
+      const type = document.getElementById('peType').value, adv = type === 'سلفة';
+      const v = id => parseFloat(document.getElementById(id).value) || 0;
+      const payload = { action: 'editPayroll', num: peNum, payrollDate: document.getElementById('peDate').value, type: type,
+        statement: document.getElementById('peSt').value.trim(), employee: document.getElementById('peEmp').value,
+        days: adv ? 0 : v('peDays'), amount: adv ? peTotal() : v('peAmt'),
+        cash: adv ? v('peCash') : 0, wallet: adv ? v('peWallet') : 0, instaPay: adv ? v('peInsta') : 0, pos: adv ? v('pePOS') : 0,
+        cashFrom: adv ? document.getElementById('peFrom').value : '' };
+      if (!payload.payrollDate) return showErr('peError', 'يرجى تحديد Payroll Date.');
+      if (!payload.employee) return showErr('peError', 'يرجى اختيار الموظف.');
+      if (adv && !payload.amount) return showErr('peError', 'يرجى إدخال مبلغ السلفة على طريقة دفع واحدة على الأقل.');
+      if (!adv && !payload.days && !payload.amount) return showErr('peError', 'يرجى إدخال أيام أو مبلغ.');
+      const r = await prPost(payload, document.getElementById('peSave'), 'peError');
+      if (!r) return;
+      closeModal('prEditModal');
+      toast(r.message || 'تم التعديل');
+      fetchPayrollData(); prLoadCustodians();
+    }
+    async function prDelete(num) {
+      const r = prRowByNum(num);
+      if (!r || !can('Payroll', 'delete')) return;
+      const amt = parseFloat(r['Payroll - Amount']) || 0, days = parseFloat(r['Payroll - Days']) || 0;
+      if (!confirm('حذف حركة Payroll رقم ' + num + '؟\n' + (r['Type'] || '') + ' — ' + (r['Employee'] || '') + ' — ' + (days ? days + ' يوم' : amt.toFixed(2)) + (r['Type'] === 'سلفة' ? '\nحركتها في النقدية هتتشال والمبلغ يرجع للعهدة.' : ''))) return;
+      const res = await prPost({ action: 'deletePayroll', num: String(num) });
+      if (!res) return;
+      toast(res.message || 'تم الحذف');
+      fetchPayrollData(); prLoadCustodians();
+    }
+
+    // "النقدي يتصرف من": عهدتي / الخزنة — ومع صلاحية تعديل Payroll كمان عهد الموظفين (من شاشة النقدية)
+    async function prLoadCustodians() {
+      const sel = document.getElementById('prAdvCashFrom');
+      if (!sel) return;
+      const cur = sel.value;
+      sel.innerHTML = '<option value="me">عهدتي</option><option value="safe">الخزنة</option>';
+      if (!can('Payroll', 'edit')) { sel.value = cur && sel.querySelector('option[value="' + cur + '"]') ? cur : 'me'; return; }
+      try {
+        const res = await ccGet({ action: 'payrollCustodians' });
+        const list = res.list || [];
+        if (list.length) sel.insertAdjacentHTML('beforeend', '<optgroup label="عهد الموظفين">' + list.map(x =>
+          '<option value="user:' + esc(x.name) + '">عهدة ' + esc(x.name) + ' — ' + (Math.round(x.bal * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '</option>').join('') + '</optgroup>');
+      } catch (_) {}
+      if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
     }
 
     function clearPayrollForm() {
@@ -10181,6 +10338,7 @@ loadData(true);
         alert('✅ ' + result.message);
         clearPayrollForm();
         fetchPayrollData();
+        prLoadCustodians();
       } catch (err) {
         alert('❌ ' + (err.message || 'تعذر الحفظ، يرجى المحاولة مرة أخرى.'));
       } finally {
@@ -10289,7 +10447,7 @@ loadData(true);
       let totalDays = 0, totalAmount = 0;
 
       if (!data || data.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:#999;">لا توجد بيانات</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="11" style="text-align:center; color:#999;">لا توجد بيانات</td></tr>';
         document.getElementById('foot_pr_days').innerHTML   = '<strong>0</strong>';
         document.getElementById('foot_pr_amount').innerHTML = '<strong>0.00</strong>';
         document.getElementById('payrollRecordCount').textContent = '0 حركة';
@@ -10324,6 +10482,7 @@ loadData(true);
           <td style="text-align:center;">${amount > 0 ? amount.toFixed(2) : '-'}</td>
           <td>${usr}</td>
           <td>${editby}</td>
+          <td style="white-space:nowrap;">${can('Payroll', 'edit') ? `<button class="cx-edit" title="تعديل" onclick="prOpenEdit('${esc(String(num))}')"><i class="fas fa-pen"></i></button>` : ''}${can('Payroll', 'delete') ? `<button class="cx-del" title="حذف" onclick="prDelete('${esc(String(num))}')"><i class="fas fa-trash"></i></button>` : ''}</td>
         </tr>`;
       }).join('');
 
