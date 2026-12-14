@@ -4908,7 +4908,7 @@ loadData(true);
         <div class="field"><label>الملاحظات</label><textarea id="ccvNotes" rows="4" placeholder="مثال: المنطقة، إعدادات الجهاز، نوع البشرة، الحقن المستخدم، رد فعل البشرة..."></textarea></div>
         <div class="field"><label>ميعاد المتابعة الجاية (اختياري)</label><input type="date" id="ccvNext"></div>
         <div class="cc-hint" id="ccvNote" style="display:none; margin:0;"><i class="fas fa-hourglass-half"></i> الجلسة هتنزل في "اليوم" مستنية تأكيد. الكمية ممكن تتكتب دلوقتي أو وقت التأكيد.</div>
-        <div class="cc-override" id="ccvOverride"><div class="msg" id="ccvOverrideMsg"></div><label>سبب التجاوز *</label><input type="text" id="ccvReason" placeholder="مثال: تعويض جلسة / بموافقة الدكتور"></div>
+        <div class="cc-override" id="ccvOverride"><div class="msg" id="ccvOverrideMsg"></div><label>سبب التجاوز (اختياري)</label><input type="text" id="ccvReason" placeholder="مثال: تعويض جلسة / بموافقة الدكتور"></div>
         <div class="modal-error" id="ccvError"></div>
         <div class="modal-actions">
           <button class="btn" id="ccvSave" onclick="ccSaveVisit()"><i class="fas fa-save"></i> حفظ</button>
@@ -4992,7 +4992,7 @@ loadData(true);
       <div class="fields">
         <div class="cc-hint" id="ccdNote" style="margin:0;"></div>
         <div id="ccDayBody" class="dc-list"></div>
-        <div class="cc-override" id="ccdOverride"><div class="msg" id="ccdOverrideMsg"><i class="fas fa-exclamation-triangle"></i> فيه كمية أكبر من المتاح أو رصيد منتهي — تقدر تكمل كمدير بس لازم تكتب السبب.</div><label>سبب التجاوز *</label><input type="text" id="ccdReason" placeholder="مثال: تعويض جلسة / بموافقة الدكتور"></div>
+        <div class="cc-override" id="ccdOverride"><div class="msg" id="ccdOverrideMsg"><i class="fas fa-exclamation-triangle"></i> فيه كمية أكبر من المتاح أو رصيد منتهي — هتتسجل عادي ومكتوب عليها "تجاوز".</div><label>سبب التجاوز (اختياري)</label><input type="text" id="ccdReason" placeholder="مثال: تعويض جلسة / بموافقة الدكتور"></div>
         <div class="modal-error" id="ccdError"></div>
         <div class="modal-actions">
           <button class="btn" id="ccdConfirm" onclick="ccDaySubmit('confirm')"><i class="fas fa-check-double"></i> تأكيد</button>
@@ -13511,7 +13511,7 @@ loadData(true);
       try {
         const res = await ccGet({ action: 'clientCards' });
         if (req !== CC.req) return;
-        CC.overview = res; CC.services = res.services || []; CC.isManager = !!res.isManager; if (res.today) CC.today = res.today;
+        CC.overview = res; CC.services = res.services || []; CC.isManager = !!res.isManager; CC.canOverride = !!res.canOverride; if (res.today) CC.today = res.today;
         ccRenderHome();
       } catch (e) {
         if (req === CC.req) body.innerHTML = '<div class="empty" style="color:var(--danger);">' + esc(e.message) + '</div>';
@@ -13542,7 +13542,7 @@ loadData(true);
     function ccSetCard(res) {
       CC.card = res; CC.client = res.client.name;
       if (res.services && res.services.length) CC.services = res.services;
-      CC.isManager = !!res.isManager; if (res.today) CC.today = res.today;
+      CC.isManager = !!res.isManager; CC.canOverride = !!res.canOverride; if (res.today) CC.today = res.today;
       document.getElementById('ccSearch').value = res.client.name;
       ccRenderCard();
     }
@@ -13692,7 +13692,7 @@ loadData(true);
         + '<td data-l="الخدمة" class="wide"><div class="cc-svc">' + esc(v.service) + '</div><div class="cc-sub">' + esc(ccSecName(v.speciality)) + (v.pkg ? ' · ' + esc(v.pkg) : '') + ' ' + tags + '</div></td>'
         + '<td data-l="النوع">' + esc(v.type || '—') + '</td><td data-l="الكمية">' + ccVisitQty(v) + '</td>'
         + '<td data-l="الدكتور / الأخصائية">' + esc(v.staff || '—') + '</td>'
-        + '<td data-l="الملاحظات" class="cc-notes wide">' + (v.notes ? ccText(v.notes) : '<span class="cc-sub">—</span>') + (v.override ? '<div class="cc-ovr"><i class="fas fa-exclamation-triangle"></i> سبب التجاوز: ' + esc(v.override) + '</div>' : '') + '</td>'
+        + '<td data-l="الملاحظات" class="cc-notes wide">' + (v.notes ? ccText(v.notes) : '<span class="cc-sub">—</span>') + (v.override ? '<div class="cc-ovr"><i class="fas fa-exclamation-triangle"></i> ' + (/^تجاوز/.test(v.override) ? '' : 'تجاوز: ') + esc(v.override) + '</div>' : '') + '</td>'
         + '<td data-l="المتابعة الجاية">' + (v.next ? ccDate(v.next) : '—') + '</td>'
         + '<td class="wide"><div class="mg-actions">' + acts + '</div></td></tr>';
     }
@@ -13755,7 +13755,7 @@ loadData(true);
       document.getElementById('ccVisitTitle').innerHTML = '<i class="fas fa-notes-medical" style="color:var(--gold-accent);"></i> جلسة / زيارة جديدة — ' + esc(CC.card.client.name);
       document.getElementById('ccvNote').style.display = 'block';
       const sel = document.getElementById('ccvPkg');
-      const avail = CC.card.packages.filter(p => p.status === 'open' || p.id === pkgId || (CC.isManager && p.status === 'expired'));
+      const avail = CC.card.packages.filter(p => p.status === 'open' || p.id === pkgId || (CC.canOverride && p.status === 'expired'));
       sel.innerHTML = '<option value="">بدون رصيد (كشف / متابعة / زيارة)</option>'
         + avail.map(p => '<option value="' + esc(p.id) + '">' + esc(p.service) + ' — ' + (p.total === '' ? 'بدون حد' : 'فاضل ' + ccQty(p.remaining, p.type)) + (p.status === 'expired' ? ' (منتهي)' : '') + '</option>').join('');
       sel.value = pkgId || '';
@@ -13853,9 +13853,9 @@ loadData(true);
       hint.style.color = probs.length ? 'var(--danger)' : '';
       hint.textContent = probs.length ? probs.join(' — ') : (p && p.total !== '' ? 'الفاضل: ' + ccQty(ccvRemaining(p), p.type) : '');
       const box = document.getElementById('ccvOverride');
-      if (probs.length && CC.isManager) {
+      if (probs.length && CC.canOverride) {
         box.style.display = 'block';
-        document.getElementById('ccvOverrideMsg').innerHTML = '<i class="fas fa-exclamation-triangle"></i> ' + esc(probs.join(' — ')) + '. تقدر تكمل كمدير بس لازم تكتب السبب.';
+        document.getElementById('ccvOverrideMsg').innerHTML = '<i class="fas fa-exclamation-triangle"></i> ' + esc(probs.join(' — ')) + '. هتتسجل عادي ومكتوب عليها "تجاوز" — تقدر تكتب السبب.';
       } else box.style.display = 'none';
     }
     async function ccSaveVisit() {
@@ -13873,8 +13873,7 @@ loadData(true);
       if (pkgId && ccVisitEdit.id && !(Number(data.qty) > 0)) { showErr('ccvError', 'اكتب الكمية المستخدمة.'); return; }
       if (data.qty !== '' && !(Number(data.qty) > 0)) { showErr('ccvError', 'الكمية لازم تكون رقم أكبر من صفر.'); return; }
       const probs = ccvProblems();
-      if (probs.length && !CC.isManager) { showErr('ccvError', probs.join(' — ') + '. التجاوز للمدير بس.'); return; }
-      if (probs.length && !data.override) { showErr('ccvError', 'اكتب سبب التجاوز.'); document.getElementById('ccvReason').focus(); return; }
+      if (probs.length && !CC.canOverride) { showErr('ccvError', probs.join(' — ') + '. التجاوز محتاج صلاحية "تعديل" على تاب اليوم أو سجل المتابعة.'); return; }
       const btn = document.getElementById('ccvSave'), orig = btn.innerHTML;
       showErr('ccvError', '');
       btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
@@ -14041,7 +14040,7 @@ loadData(true);
     function ccSetToday(res) {
       CC.dayData = res; CC.overview = res;
       if (res.services && res.services.length) CC.services = res.services;
-      CC.isManager = !!res.isManager; if (res.today) CC.today = res.today;
+      CC.isManager = !!res.isManager; CC.canOverride = !!res.canOverride; if (res.today) CC.today = res.today;
       CC.day = res.day; CC.dayTo = res.to || '';
       if (CC.view === 'today') ccRenderToday();
     }
@@ -14240,7 +14239,7 @@ loadData(true);
           + (v.staff ? '<div><b>الدكتور / الأخصائية:</b> ' + esc(v.staff) + '</div>' : '')
           + (v.notes ? '<div><b>الملاحظات:</b> ' + ccText(v.notes) + '</div>' : '')
           + (v.next ? '<div><b>المتابعة الجاية:</b> ' + ccDate(v.next) + '</div>' : '')
-          + (v.override ? '<div class="cc-ovr">سبب التجاوز: ' + esc(v.override) + '</div>' : '')
+          + (v.override ? '<div class="cc-ovr"><i class="fas fa-exclamation-triangle"></i> ' + (/^تجاوز/.test(v.override) ? '' : 'تجاوز: ') + esc(v.override) + '</div>' : '')
           + (v.confirmedBy ? '<div class="cc-sub"><i class="fas fa-check"></i> أكدها ' + esc(v.confirmedBy) + ' — ' + esc(v.confirmedAt) + '</div>' : '') + '</div>';
       }
       return h + '</div>';
@@ -14267,9 +14266,9 @@ loadData(true);
       const skip = el.querySelector('.dc-skip') && el.querySelector('.dc-skip').checked;
       const qty = q ? Number(q.value) : 0;
       let msg = '';
-      if (q && !skip && q.value.trim() !== '' && avail !== '' && qty > Number(avail)) msg = 'الكمية أكبر من المتاح (' + ccNum(avail) + ' ' + el.dataset.unit + ')' + (CC.isManager ? ' — هتحتاج تكتب سبب التجاوز' : ' — التجاوز للمدير بس');
+      if (q && !skip && q.value.trim() !== '' && avail !== '' && qty > Number(avail)) msg = 'الكمية أكبر من المتاح (' + ccNum(avail) + ' ' + el.dataset.unit + ')' + (CC.canOverride ? ' — هتتسجل كتجاوز' : ' — التجاوز محتاج صلاحية "تعديل"');
       warn.textContent = msg;
-      if (msg && CC.isManager) document.getElementById('ccdOverride').style.display = 'block';
+      if (msg && CC.canOverride) document.getElementById('ccdOverride').style.display = 'block';
     }
     function ccDayCollect(forConfirm) {
       const reason = document.getElementById('ccdOverride').style.display === 'block' ? document.getElementById('ccdReason').value.trim() : '';
@@ -14309,9 +14308,6 @@ loadData(true);
         if (items.some(i => !i.date)) { showErr('ccdError', 'اختار تاريخ الجلسة.'); return; }
         const nP = items.filter(i => !i._done && !i.hold).length, nH = items.filter(i => i.hold).length, nE = items.filter(i => i._done).length;
         if (!confirm('تأكيد ' + nP + ' جلسة لـ ' + ccDay.client + (nH ? ' (و' + nH + ' هتفضل مستنية)' : '') + (nE ? ' + حفظ تعديل ' + nE + ' جلسة متأكدة' : '') + '؟')) return;
-      }
-      if (document.getElementById('ccdOverride').style.display === 'block' && !document.getElementById('ccdReason').value.trim() && document.querySelector('#ccDayBody .dc-warn:not(:empty)')) {
-        showErr('ccdError', 'اكتب سبب التجاوز.'); document.getElementById('ccdReason').focus(); return;
       }
       const btn = document.getElementById(mode === 'confirm' ? 'ccdConfirm' : 'ccdSave'), orig = btn.innerHTML;
       showErr('ccdError', '');
