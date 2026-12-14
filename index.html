@@ -357,6 +357,19 @@
   #frSalesTable tr.wkend td:first-child { color: #B06000; }
   #frSalesTable tfoot td { font-weight: 800; background: #EEF4F0; }
 
+  /* العمولات */
+  #coResTable input.co-adj { width: 90px; padding: 6px 8px; border: 1.5px solid var(--border-color); border-radius: 8px; font-family: inherit; text-align: center; }
+  #coResTable input.co-note { width: 150px; padding: 6px 8px; border: 1.5px solid var(--border-color); border-radius: 8px; font-family: inherit; }
+  #coResTable input.saving { border-color: var(--gold-accent); } #coResTable input.saved { border-color: #2E7D4F; }
+  #coResTable td, #coSumTable td, #coRulTable td { vertical-align: middle; }
+  #coResTable tfoot td, #coSumTable tfoot td { font-weight: 800; background: #EEF4F0; }
+  #coSumTable tbody tr { cursor: pointer; } #coSumTable tbody tr:hover td { background: var(--light-green); }
+  #coRulTable select, #coRulTable input[type=number] { padding: 6px 8px; border: 1.5px solid var(--border-color); border-radius: 8px; font-family: inherit; font-size: 13px; max-width: 170px; }
+  #coRulTable input[type=number] { width: 80px; }
+  #coRulTable tr.off td { opacity: .45; }
+  #coRulTable select:disabled { opacity: .35; }
+  #pageCommissions .fr-ms-btn { min-width: 170px; }
+
   /* المشتريات */
   .pu-form { border: 1.5px solid var(--border-color); border-radius: 14px; background: #FAF8F5; padding: 16px 18px; margin-bottom: 20px; }
   .pu-form.editing { border-color: var(--gold-accent); background: #FFFBEF; }
@@ -1279,6 +1292,9 @@
           </button>
           <button class="nav-btn" id="btnPageResults" onclick="switchPage('pageResults')">
             <i class="fas fa-chart-line"></i> نتيجة الأعمال
+          </button>
+          <button class="nav-btn" id="btnPageCommissions" onclick="switchPage('pageCommissions')">
+            <i class="fas fa-percentage"></i> العمولات
           </button>
           <button class="nav-btn" id="btnPageReports" onclick="switchPage('pageReports')">
             <i class="fas fa-file-invoice-dollar"></i> التقارير المالية
@@ -3335,6 +3351,87 @@ loadData(true);
       </div>
     </div>
 
+    <!-- صفحة: العمولات (النتيجة · التعاقدات) -->
+    <div id="pageCommissions" class="view-page">
+      <div class="card">
+        <h2 style="color:var(--primary-green); margin-bottom:14px; font-size:20px;"><i class="fas fa-percentage"></i> العمولات</h2>
+        <div class="balance-tabs">
+          <button class="bal-tab-btn active" id="coTabBtnRes" onclick="coTab('Res')"><i class="fas fa-chart-bar"></i> النتيجة</button>
+          <button class="bal-tab-btn" id="coTabBtnRul" onclick="coTab('Rul')"><i class="fas fa-file-signature"></i> التعاقدات</button>
+        </div>
+        <div id="coMsg" class="wr-note" style="display:none;"></div>
+
+        <!-- النتيجة -->
+        <div class="bal-tab-content active" id="coTabRes">
+          <div class="cash-filter-bar">
+            <div class="cash-filter-field"><label for="coFrom">من</label><input type="date" id="coFrom" onchange="coLoad()"></div>
+            <div class="cash-filter-field"><label for="coTo">إلى</label><input type="date" id="coTo" onchange="coLoad()"></div>
+            <div class="cash-filter-field">
+              <label>الفترة</label>
+              <div class="cash-period-toggle" style="flex-wrap:wrap;">
+                <button type="button" class="period-btn" data-p="month" onclick="coPeriod('month')">الشهر ده</button>
+                <button type="button" class="period-btn" data-p="last" onclick="coPeriod('last')">الشهر اللي فات</button>
+              </div>
+            </div>
+            <div class="cash-filter-field"><label>الموظف / الدكتور</label>
+              <div class="fr-ms" id="coEmpMs"><button type="button" class="fr-ms-btn" onclick="frMsToggle('coEmpMs')"><span id="coEmpLbl">كل الموظفين</span><i class="fas fa-chevron-down"></i></button>
+                <div class="fr-ms-panel"><input type="text" placeholder="بحث..." oninput="frMsFilter('coEmpMs', this.value)"><div class="fr-ms-acts"><button type="button" onclick="coMsAll('emps', true)">الكل</button><button type="button" onclick="coMsAll('emps', false)">مسح</button></div><div class="fr-ms-list" id="coEmpList"></div></div></div>
+            </div>
+            <div class="cash-filter-field"><label>التصنيف</label>
+              <div class="fr-ms" id="coCatMs"><button type="button" class="fr-ms-btn" onclick="frMsToggle('coCatMs')"><span id="coCatLbl">كل التصنيفات</span><i class="fas fa-chevron-down"></i></button>
+                <div class="fr-ms-panel"><input type="text" placeholder="بحث..." oninput="frMsFilter('coCatMs', this.value)"><div class="fr-ms-acts"><button type="button" onclick="coMsAll('cats', true)">الكل</button><button type="button" onclick="coMsAll('cats', false)">مسح</button></div><div class="fr-ms-list" id="coCatList"></div></div></div>
+            </div>
+            <div class="cash-filter-field"><label>الصنف</label>
+              <div class="fr-ms" id="coItemMs"><button type="button" class="fr-ms-btn" onclick="frMsToggle('coItemMs')"><span id="coItemLbl">كل الأصناف</span><i class="fas fa-chevron-down"></i></button>
+                <div class="fr-ms-panel"><input type="text" placeholder="بحث..." oninput="frMsFilter('coItemMs', this.value)"><div class="fr-ms-acts"><button type="button" onclick="coMsAll('items', true)">الكل</button><button type="button" onclick="coMsAll('items', false)">مسح</button></div><div class="fr-ms-list" id="coItemList"></div></div></div>
+            </div>
+            <div class="cash-filter-field" style="flex:1; min-width:170px;"><label for="coSearch">بحث</label><input type="text" id="coSearch" placeholder="عميل / فاتورة / ملاحظة..." oninput="coRender()"></div>
+          </div>
+          <div class="cash-summary-grid" id="coCards"></div>
+          <h3 class="pu-sub-h"><i class="fas fa-user-md"></i> ملخص كل موظف</h3>
+          <div class="table-container"><table id="coSumTable"><thead><tr><th>الموظف / الدكتور</th><th>عدد السطور</th><th>صافي الأصناف</th><th>العمولة</th><th>Adjust</th><th>الإجمالي المستحق</th></tr></thead><tbody id="coSumBody"></tbody><tfoot id="coSumFoot"></tfoot></table></div>
+          <h3 class="pu-sub-h"><i class="fas fa-list"></i> التفاصيل</h3>
+          <div class="table-container"><table id="coResTable"><thead><tr><th>التاريخ</th><th>الفاتورة</th><th>العميل</th><th>الصنف</th><th>الكمية</th><th>الصافي</th><th>الموظف</th><th>الحساب</th><th>محسوبة على</th><th>العمولة</th><th>Adjust</th><th>ملاحظة</th><th>الإجمالي</th></tr></thead><tbody id="coResBody"></tbody><tfoot id="coResFoot"></tfoot></table></div>
+        </div>
+
+        <!-- التعاقدات -->
+        <div class="bal-tab-content" id="coTabRul">
+          <div class="pu-toolbar">
+            <div class="cash-filter-field" style="min-width:260px;"><label for="coRulEmp">الموظف / الدكتور</label><select id="coRulEmp" onchange="coRulRender()"></select></div>
+          </div>
+          <div class="pu-form" id="coAddBox">
+            <div class="pu-form-head"><h3><i class="fas fa-plus-circle"></i> إضافة للتعاقد</h3></div>
+            <div class="pu-grid" style="margin-top:12px;">
+              <div class="cx-field"><label>تصنيف كامل (بكل أصنافه)</label>
+                <div class="fr-ms" id="coAddCatMs"><button type="button" class="fr-ms-btn" onclick="frMsToggle('coAddCatMs')"><span id="coAddCatLbl">اختار تصنيف</span><i class="fas fa-chevron-down"></i></button>
+                  <div class="fr-ms-panel"><input type="text" placeholder="بحث..." oninput="frMsFilter('coAddCatMs', this.value)"><div class="fr-ms-list" id="coAddCatList"></div></div></div></div>
+              <div class="cx-field"><label>أو أصناف معينة</label>
+                <div class="fr-ms" id="coAddSvcMs"><button type="button" class="fr-ms-btn" onclick="frMsToggle('coAddSvcMs')"><span id="coAddSvcLbl">اختار أصناف</span><i class="fas fa-chevron-down"></i></button>
+                  <div class="fr-ms-panel"><input type="text" placeholder="بحث..." oninput="frMsFilter('coAddSvcMs', this.value)"><div class="fr-ms-list" id="coAddSvcList"></div></div></div></div>
+            </div>
+            <div class="pu-grid">
+              <div class="cx-field"><label for="coRole">بياخد على</label><select id="coRole"><option value="Exec">الدكتور / الأخصائي اللي اشتغل</option><option value="Doctor">الدكتور بس</option><option value="Specialist">الأخصائي بس</option><option value="Persuasion">الإقناع</option></select></div>
+              <div class="cx-field"><label for="coCalc">طريقة الحساب</label><select id="coCalc" onchange="coCalcChg()"><option value="Percent">نسبة %</option><option value="Fixed">مبلغ معين (لكل سطر)</option></select></div>
+              <div class="cx-field co-pct"><label for="coBasis">من</label><select id="coBasis"><option value="Net">صافي سعر الصنف (Net Total)</option><option value="Price">السعر الأساسي</option></select></div>
+              <div class="cx-field co-pct"><label for="coDeduct">بعد خصم</label><select id="coDeduct"><option value="None">بدون خصم</option><option value="Direct">التكلفة المباشرة</option><option value="Total">إجمالي التكلفة (مباشرة + إدارية)</option></select></div>
+              <div class="cx-field"><label for="coValue" id="coValueLbl">النسبة %</label><input type="number" id="coValue" min="0" step="0.01" placeholder="مثال: 5"></div>
+            </div>
+            <div class="modal-error-msg" id="coAddErr"></div>
+            <div class="modal-actions-row">
+              <button class="submit-btn" id="coAddBtn" onclick="coAddRules()"><i class="fas fa-plus"></i> إضافة للتعاقد</button>
+              <button class="reset-btn" id="coBulkBtn" onclick="coBulkApply()" title="طبّق طريقة الحساب اللي فوق على الأصناف المعلّمة في الجدول"><i class="fas fa-magic"></i> طبّق على المعلّم</button>
+            </div>
+          </div>
+          <div class="pu-toolbar">
+            <span class="badge" id="coRulCount"></span>
+            <button type="button" class="pu-btn-light" id="coDelSel" onclick="coDelSelected()"><i class="fas fa-trash"></i> حذف المعلّم</button>
+            <input type="text" id="coRulSearch" placeholder="بحث في أصناف التعاقد..." oninput="coRulRender()" style="flex:1; min-width:180px; padding:9px 12px; border:1.5px solid var(--border-color); border-radius:10px; font-family:inherit;">
+          </div>
+          <div class="table-container"><table id="coRulTable"><thead><tr><th><input type="checkbox" id="coSelAll" onchange="coSelAll(this.checked)"></th><th>الصنف</th><th>التصنيف</th><th>السعر</th><th>بياخد على</th><th>الحساب</th><th>من</th><th>بعد خصم</th><th>القيمة</th><th>مثال على السعر</th><th>إجراءات</th></tr></thead><tbody id="coRulBody"></tbody></table></div>
+        </div>
+      </div>
+    </div>
+
     <!-- صفحة: المشتريات (فواتير المشتريات · المخزون · الموردين) -->
     <div id="pagePurchases" class="view-page">
       <div class="card">
@@ -4732,7 +4829,8 @@ loadData(true);
             <div class="field"><label>التخصص *</label><select id="svcSpeciality"></select></div>
             <div class="field"><label>تصنيف المبيعات *</label><select id="svcSalesCategory" onchange="salesCatChanged('svcSalesCategory')"></select>
               <input type="text" id="svcSalesCategoryNew" placeholder="اكتب اسم التصنيف الجديد" style="display:none; margin-top:6px;"></div>
-            <div class="field"><label>التكلفة</label><input type="text" id="svcCost" inputmode="decimal" placeholder="اختياري"></div>
+            <div class="field"><label>التكلفة المباشرة</label><input type="text" id="svcCost" inputmode="decimal" placeholder="اختياري"></div>
+            <div class="field"><label>التكلفة الإدارية</label><input type="text" id="svcAdminCost" inputmode="decimal" placeholder="اختياري"></div>
           </div>
           <div class="hint" style="margin-top:6px;">التخصص بيحدد الخدمة تظهر مع مين في شاشة الفاتورة (لازم يطابق قسم الطبيب أو الأخصائية).</div>
         </div>
@@ -5059,7 +5157,11 @@ loadData(true);
         <div class="field"><label>المجلد (مكانه في موقع العملاء)</label><select id="itFolder"></select></div>
         <div class="two">
           <div class="field"><label>السعر</label><input type="text" id="itPrice" inputmode="decimal" placeholder="مثال: 350"></div>
-          <div class="field"><label>التكلفة</label><input type="text" id="itCost" inputmode="decimal" placeholder="اختياري"></div>
+          <div class="field"><label>التكلفة المباشرة</label><input type="text" id="itCost" inputmode="decimal" placeholder="خامات / مواد" oninput="itTotalCost()"></div>
+        </div>
+        <div class="two">
+          <div class="field"><label>التكلفة الإدارية</label><input type="text" id="itAdminCost" inputmode="decimal" placeholder="مصاريف إدارية للصنف" oninput="itTotalCost()"></div>
+          <div class="field"><label>إجمالي التكلفة</label><input type="text" id="itTotalCost" readonly tabindex="-1" style="background:#F1EFEA;"></div>
         </div>
         <div class="two">
           <div class="field"><label>سعر التيم</label><input type="text" id="itTeam" inputmode="decimal" placeholder="اختياري"></div>
@@ -5256,7 +5358,7 @@ loadData(true);
     const _yuniFetch = window.fetch.bind(window);
     let reloginWait = null;
     const REQ_ACTIONS = ['saveSale', 'saveCollection', 'addExpense', 'addPayroll', 'addCashEntry', 'addClient', 'closeDay', 'ccSaveVisit', 'ccSavePackage', 'ccTransfer', 'bkSave',
-      'savePurchase', 'stockMove', 'supplierPay', 'saveStockItem', 'saveSupplier'];
+      'savePurchase', 'stockMove', 'supplierPay', 'saveStockItem', 'saveSupplier', 'comAddRules'];
     function yuniReqId() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10); }
     // سيرفر Google أحياناً بيعلّق طلب من غير رد (والطلب اللي بعده بيرجع في ثانيتين) — فبنقطع الطلب المعلّق ونعيده
     // القراية (GET) آمنة تتعاد. الحفظ بيتعاد بس لو معاه كود منع التكرار (reqId)، لأن السيرفر مش هيسجله مرتين
@@ -5511,6 +5613,9 @@ loadData(true);
       } else if (pageId === 'pageReports') {
         document.getElementById('btnPageReports').classList.add('active');
         frInit();
+      } else if (pageId === 'pageCommissions') {
+        document.getElementById('btnPageCommissions').classList.add('active');
+        coInit();
       } else if (pageId === 'pagePurchases') {
         document.getElementById('btnPagePurchases').classList.add('active');
         puInit();
@@ -5816,7 +5921,7 @@ loadData(true);
     }
 
     let authUser = null;
-    const PAGE_TABS = {pageAdd:'Sales', pageCollections:'Collect', pageClients:'ClientCards', pageBookings:'Bookings', pageItems:'Items', pageSpecs:'Specialities', pageExpenses:'Expenses', pagePurchases:'Purchases', pagePayroll:'Payroll', pageResults:'Results', pageReports:'Reports', pageData:'Transactions', pageLogs:'Logs', pageBalances:'Balances', pageServices:'Services', pageCash:'Cash', pagePrices:'PriceList', pageManage:'Catalog', pageUsers:'Users'};
+    const PAGE_TABS = {pageAdd:'Sales', pageCollections:'Collect', pageClients:'ClientCards', pageBookings:'Bookings', pageItems:'Items', pageSpecs:'Specialities', pageExpenses:'Expenses', pagePurchases:'Purchases', pagePayroll:'Payroll', pageCommissions:'Commissions', pageResults:'Results', pageReports:'Reports', pageData:'Transactions', pageLogs:'Logs', pageBalances:'Balances', pageServices:'Services', pageCash:'Cash', pagePrices:'PriceList', pageManage:'Catalog', pageUsers:'Users'};
     function can(tab, action) {
       const p = authUser && authUser.permissions[tab];
       return !!(p && p.view === true && p[action] === true);
@@ -5889,7 +5994,7 @@ loadData(true);
       document.getElementById('mainHeader').style.display = 'flex';
       document.getElementById('currentUserDisplay').innerText = user.name;
       document.querySelectorAll('.view-page, .nav-btn').forEach(el => el.classList.remove('active'));
-      const buttons = {pageAdd:'btnPageAdd',pageCollections:'btnPageCollections',pageClients:'btnPageClients',pageBookings:'btnPageBookings',pageItems:'btnPageItems',pageSpecs:'btnPageSpecs',pageExpenses:'btnPageExpenses',pagePurchases:'btnPagePurchases',pagePayroll:'btnPagePayroll',pageResults:'btnPageResults',pageReports:'btnPageReports',pageData:'btnPageData',pageLogs:'btnPageLogs',pageBalances:'btnPageBalances',pageServices:'btnPageServices',pageCash:'btnPageCash',pagePrices:'btnPagePrices',pageManage:'btnPageManage',pageUsers:'btnPageUsers'};
+      const buttons = {pageAdd:'btnPageAdd',pageCollections:'btnPageCollections',pageClients:'btnPageClients',pageBookings:'btnPageBookings',pageItems:'btnPageItems',pageSpecs:'btnPageSpecs',pageExpenses:'btnPageExpenses',pagePurchases:'btnPagePurchases',pagePayroll:'btnPagePayroll',pageCommissions:'btnPageCommissions',pageResults:'btnPageResults',pageReports:'btnPageReports',pageData:'btnPageData',pageLogs:'btnPageLogs',pageBalances:'btnPageBalances',pageServices:'btnPageServices',pageCash:'btnPageCash',pagePrices:'btnPagePrices',pageManage:'btnPageManage',pageUsers:'btnPageUsers'};
       Object.keys(PAGE_TABS).forEach(page => {
         const btn = document.getElementById(buttons[page]);
         if (!btn) return;
@@ -11440,7 +11545,7 @@ loadData(true);
           + ((s.teamPrice !== '' && s.teamPrice !== undefined) || (s.familyPrice !== '' && s.familyPrice !== undefined)
               ? '<div class="mg-team">تيم: ' + esc(teamText(s.teamPrice)) + ' · أهل: ' + esc(teamText(s.familyPrice)) + '</div>' : '')
           + (hasOffer(s.offerPrice) ? '<div class="mg-team" style="color:#B5470B;">عرض: ' + esc(teamText(s.offerPrice)) + '</div>' : '')
-          + (s.cost !== '' && s.cost !== undefined ? '<div class="mg-team" style="color:#6B6655;">تكلفة: ' + esc(teamText(s.cost)) + '</div>' : '') + '</td>'
+          + (s.cost !== '' && s.cost !== undefined ? '<div class="mg-team" style="color:#6B6655;">تكلفة: ' + esc(teamText(s.cost)) + (s.adminCost !== '' && s.adminCost !== undefined && Number(s.adminCost) ? ' + ' + esc(teamText(s.adminCost)) + ' إدارية' : '') + '</div>' : '') + '</td>'
           + '<td>' + st + '</td>'
           + '<td><div class="mg-actions">'
           + '<button class="icon-btn" title="معاينة" onclick="go(\'s/' + esc(s.id) + '\')"><i class="fas fa-eye"></i></button>'
@@ -11561,6 +11666,7 @@ loadData(true);
       document.getElementById('svcEnabled').checked = s ? s.enabled !== false : true;
       document.getElementById('svcOnline').checked = s ? s.online !== false : true;
       document.getElementById('svcCost').value = s && s.cost !== undefined ? s.cost : '';
+      document.getElementById('svcAdminCost').value = s && s.adminCost !== undefined ? s.adminCost : '';
       fillSalesOptions(s ? s.speciality : '', s ? s.salesCategory : '');
       document.getElementById('svcTrackType').value = s && s.trackType ? s.trackType : '';
       document.getElementById('svcTrackMode').value = s && s.trackMode ? s.trackMode : 'Multi';
@@ -11629,7 +11735,7 @@ loadData(true);
         teamPrice: document.getElementById('svcTeamPrice').value.trim(), familyPrice: document.getElementById('svcFamilyPrice').value.trim(), offerPrice: document.getElementById('svcOfferPrice').value.trim(),
         description: document.getElementById('svcDesc').value, suitable: document.getElementById('svcSuitable').value,
         notes: document.getElementById('svcNotes').value, media: svcEdit.media,
-        cost: document.getElementById('svcCost').value.trim(),
+        cost: document.getElementById('svcCost').value.trim(), adminCost: document.getElementById('svcAdminCost').value.trim(),
         speciality: document.getElementById('svcSpeciality').value, salesCategory: readSalesCat('svcSalesCategory'),
         enabled: document.getElementById('svcEnabled').checked, online: document.getElementById('svcOnline').checked,
         trackType: document.getElementById('svcTrackType').value, trackMode: document.getElementById('svcTrackMode').value,
@@ -11756,6 +11862,7 @@ loadData(true);
       Balances: ['الأرصدة', 'العملاء + تقفيل اليوم (إضافة = إغلاق اليوم) — "النقدية والعهد" ليها صلاحيتها لوحدها'], Expenses: ['المصروفات', ''], Payroll: ['Payroll', 'السلف والخصومات'],
       Results: ['نتيجة الأعمال', 'عرض بس — مين اللي يشوفه بيتحدد من "نتيجة الأعمال تشوف" في المستخدم نفسه'],
       Reports: ['التقارير المالية', 'عرض بس — المبيعات وتكلفة المبيعات يوم بيوم بالتصنيف'],
+      Commissions: ['العمولات', 'نسبة الدكاترة والموظفين: النتيجة (والـ Adjust = تعديل) والتعاقدات — للمدير بس لحد ما تفتحها'],
       Purchases: ['المشتريات', 'فواتير المشتريات · المخزون (صرف وتسويات) · الموردين (سداد) — كل تاب جوه ليه صلاحيته'],
       Services: ['خدمات سريعة', ''], Cash: ['النقدية والعهد', 'إضافة = تحويل / تسوية / رصيد أول المدة'],
       PriceList: ['قائمة الأسعار', 'عرض = الأسعار وسعر التيم · تعديل = تعديل الأسعار من الجدول'],
@@ -12133,7 +12240,7 @@ loadData(true);
 
     // ── ترتيب التابات في القائمة (للكل)
     const MENU_ITEMS = { Sales: ['btnPageAdd', 'pageAdd'], Collect: ['btnPageCollections', 'pageCollections'], ClientCards: ['btnPageClients', 'pageClients'], Bookings: ['btnPageBookings', 'pageBookings'],
-      Expenses: ['btnPageExpenses', 'pageExpenses'], Purchases: ['btnPagePurchases', 'pagePurchases'], Payroll: ['btnPagePayroll', 'pagePayroll'], Results: ['btnPageResults', 'pageResults'], Reports: ['btnPageReports', 'pageReports'], Transactions: ['btnPageData', 'pageData'],
+      Expenses: ['btnPageExpenses', 'pageExpenses'], Purchases: ['btnPagePurchases', 'pagePurchases'], Payroll: ['btnPagePayroll', 'pagePayroll'], Commissions: ['btnPageCommissions', 'pageCommissions'], Results: ['btnPageResults', 'pageResults'], Reports: ['btnPageReports', 'pageReports'], Transactions: ['btnPageData', 'pageData'],
       Balances: ['btnPageBalances', 'pageBalances'], Cash: ['btnPageCash', 'pageCash'], Services: ['btnPageServices', 'pageServices'],
       Logs: ['btnPageLogs', 'pageLogs'], Home: ['btnPageCatalog', 'pageCatalog'], PriceList: ['btnPagePrices', 'pagePrices'], Catalog: ['btnPageManage', 'pageManage'], Items: ['btnPageItems', 'pageItems'], Specialities: ['btnPageSpecs', 'pageSpecs'], Users: ['btnPageUsers', 'pageUsers'] };
     const DEFAULT_ORDER = Object.keys(MENU_ITEMS);
@@ -12318,6 +12425,10 @@ loadData(true);
       { page: 'pageClients',  table: '#ccInvTable',                          name: 'فواتير العميل', base: 'فواتير العميل', file: 'Client-Invoices' },
       { page: 'pageClients', table: '#ccDayExportNone', name: 'بطاقات العملاء', file: 'Client-Cards', data: ccDayExportData, title: () => ccDayTitle(),
         fileTag: () => { const d = CC.dayData || {}; return (d.day || '') + (d.to ? '_' + d.to : '') + (CC.daySection === 'all' ? '' : '-' + CC.daySection); } },
+      { page: 'pageCommissions', table: '#coSumTable', name: 'ملخص العمولات', file: 'Commissions-Summary', title: () => coTitle('ملخص العمولات'), fileTag: () => CO.from + '_' + CO.to, foot: true },
+      { page: 'pageCommissions', table: '#coResTable', name: 'تفاصيل العمولات', file: 'Commissions', data: coResExport, title: () => coTitle('تفاصيل العمولات'), fileTag: () => CO.from + '_' + CO.to },
+      { page: 'pageCommissions', table: '#coRulTable', name: 'التعاقد', file: 'Commission-Contract', data: coRulExport,
+        title: () => 'تعاقد ' + ((document.getElementById('coRulEmp').selectedOptions[0] || {}).text || ''), fileTag: () => document.getElementById('coRulEmp').value },
       { page: 'pagePurchases', table: '#puInvTable', name: 'فواتير المشتريات', file: 'Purchases', fileTag: () => PU.from + '_' + PU.to, title: () => 'فواتير المشتريات — من ' + PU.from + ' إلى ' + PU.to, foot: true },
       { page: 'pagePurchases', table: '#puStkTable', name: 'المخزون', file: 'Stock', fileTag: () => puToday(), title: () => 'أرصدة المخزون — ' + puToday(), foot: true },
       { page: 'pagePurchases', table: '#puSupTable', name: 'الموردين', file: 'Suppliers', fileTag: () => puToday(), title: () => 'أرصدة الموردين — ' + puToday(), foot: true },
@@ -13062,6 +13173,280 @@ loadData(true);
           + (res.rows.length ? res.rows.map(r => '<tr><td style="white-space:nowrap;">' + esc(r.date) + '</td><td>' + esc(r.ref) + '</td><td>' + esc(r.text) + '</td><td>' + (r.debit ? puM(r.debit) : '') + '</td><td>' + (r.credit ? puM(r.credit) : '') + '</td><td><b>' + puM(r.bal) + '</b></td></tr>').join('')
           : '<tr><td colspan="6" style="text-align:center; padding:20px; color:#999;">مفيش حركات</td></tr>');
       } catch (e) { document.getElementById('pstInfo').innerHTML = '<span style="color:var(--danger);">' + esc(e.message || 'تعذر التحميل') + '</span>'; }
+    }
+
+    // ═══════════════════════════ العمولات ═══════════════════════════
+    // النتيجة: عمولة كل سطر في المبيعات حسب تعاقد الموظف + Adjust وملاحظة لكل سطر
+    // التعاقدات: لكل موظف أصنافه (تتضاف بتصنيف كامل أو أصناف معينة) وطريقة حسابها
+    const CO = { tab: 'Res', from: '', to: '', res: [], canAdjust: false, rul: null, emps: new Set(), cats: new Set(), items: new Set(), addCats: new Set(), addSvcs: new Set(), sel: new Set(), loading: 0, inited: false };
+    const CO_ROLES = { Exec: 'الدكتور/الأخصائي', Doctor: 'الدكتور', Specialist: 'الأخصائي', Persuasion: 'الإقناع' };
+    function coM(n) { return (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function coCan(sub, act) { return canSub('Commissions', sub, act); }
+    function coInit() {
+      const okR = coCan('Results', 'view'), okC = coCan('Rules', 'view');
+      document.getElementById('coTabBtnRes').style.display = okR ? '' : 'none';
+      document.getElementById('coTabBtnRul').style.display = okC ? '' : 'none';
+      if (!okR && !okC) { coMsg('<i class="fas fa-lock"></i> مفيش صلاحية على تابات العمولات.'); return; }
+      if (!CO.inited) {
+        CO.inited = true;
+        document.addEventListener('click', e => { document.querySelectorAll('#pageCommissions .fr-ms.open').forEach(m => { if (!m.contains(e.target)) m.classList.remove('open'); }); });
+        coTab(okR ? 'Res' : 'Rul');
+        if (okR) coPeriod('month');
+      } else { coTab(CO.tab); if (okR) coLoad(); }
+    }
+    function coMsg(h) { const m = document.getElementById('coMsg'); m.innerHTML = h || ''; m.style.display = h ? '' : 'none'; }
+    function coTab(k) {
+      CO.tab = k;
+      ['Res', 'Rul'].forEach(x => {
+        document.getElementById('coTabBtn' + x).classList.toggle('active', x === k);
+        document.getElementById('coTab' + x).classList.toggle('active', x === k);
+      });
+      if (k === 'Rul') coRulLoad();
+    }
+    function coPeriod(k) {
+      const t = new Date(); let a = new Date(t.getFullYear(), t.getMonth(), 1), b = new Date(t);
+      if (k === 'last') { a = new Date(t.getFullYear(), t.getMonth() - 1, 1); b = new Date(t.getFullYear(), t.getMonth(), 0); }
+      document.getElementById('coFrom').value = wrYmd(a); document.getElementById('coTo').value = wrYmd(b);
+      document.querySelectorAll('#coTabRes .period-btn[data-p]').forEach(x => x.classList.toggle('active', x.dataset.p === k));
+      coLoad();
+    }
+    async function coLoad() {
+      let from = document.getElementById('coFrom').value, to = document.getElementById('coTo').value;
+      if (!from || !to) return;
+      if (from > to) { [from, to] = [to, from]; document.getElementById('coFrom').value = from; document.getElementById('coTo').value = to; }
+      const my = ++CO.loading;
+      CO.from = from; CO.to = to;
+      const spin = n => '<tr><td colspan="' + n + '" style="text-align:center; padding:26px; color:#999;"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</td></tr>';
+      document.getElementById('coResBody').innerHTML = spin(13); document.getElementById('coSumBody').innerHTML = spin(6);
+      ['coResFoot', 'coSumFoot', 'coCards'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+      try {
+        const res = await ccGet({ action: 'commissions', from: from, to: to });
+        if (my !== CO.loading) return;
+        CO.canAdjust = !!res.canAdjust;
+        CO.res = (res.rows || []).map(r => ({ key: r[0], date: r[1], num: r[2], client: r[3], service: r[4], category: r[5], speciality: r[6], qty: r[7], net: r[8], price: r[9],
+          direct: r[10], admin: r[11], employee: r[12], employeeId: r[13], role: r[14], rule: r[15], on: r[16], commission: r[17], adjust: r[18] || 0, notes: r[19] || '' }));
+        coBuildFilters(); coRender(); coMsg('');
+      } catch (e) { if (my === CO.loading) coMsg('<span style="color:var(--danger);">' + esc(e.message || 'تعذر التحميل') + '</span>'); }
+    }
+    // الفلاتر: الموظفين اللي ليهم عمولات في الفترة → التصنيفات → الأصناف
+    function coBuildFilters() {
+      const emps = [...new Set(CO.res.map(r => r.employee))].sort((a, b) => a.localeCompare(b, 'ar'));
+      [...CO.emps].forEach(x => { if (emps.indexOf(x) === -1) CO.emps.delete(x); });
+      document.getElementById('coEmpList').innerHTML = emps.map(x => '<label><input type="checkbox" value="' + esc(x) + '"' + (CO.emps.has(x) ? ' checked' : '') + ' onchange="coPick(\'emps\', this)"> ' + esc(x) + '</label>').join('') || '<div class="wr-note">مفيش عمولات في الفترة</div>';
+      coBuildCats();
+    }
+    function coBuildCats() {
+      const rows = CO.res.filter(r => !CO.emps.size || CO.emps.has(r.employee));
+      const cats = [...new Set(rows.map(r => r.category || 'بدون تصنيف'))].sort((a, b) => a.localeCompare(b, 'ar'));
+      [...CO.cats].forEach(x => { if (cats.indexOf(x) === -1) CO.cats.delete(x); });
+      document.getElementById('coCatList').innerHTML = cats.map(x => '<label><input type="checkbox" value="' + esc(x) + '"' + (CO.cats.has(x) ? ' checked' : '') + ' onchange="coPick(\'cats\', this)"> ' + esc(x) + '</label>').join('') || '<div class="wr-note">—</div>';
+      coBuildItems();
+    }
+    function coBuildItems() {
+      const by = {};
+      CO.res.forEach(r => { const c = r.category || 'بدون تصنيف'; if ((CO.emps.size && !CO.emps.has(r.employee)) || (CO.cats.size && !CO.cats.has(c))) return; (by[c] = by[c] || new Set()).add(r.service); });
+      const all = new Set(); Object.values(by).forEach(s => s.forEach(x => all.add(x)));
+      [...CO.items].forEach(i => { if (!all.has(i)) CO.items.delete(i); });
+      document.getElementById('coItemList').innerHTML = Object.keys(by).sort((a, b) => a.localeCompare(b, 'ar')).map(c => '<div class="grp">' + esc(c) + '</div>'
+        + [...by[c]].sort((a, b) => a.localeCompare(b, 'ar')).map(s => '<label><input type="checkbox" value="' + esc(s) + '"' + (CO.items.has(s) ? ' checked' : '') + ' onchange="coPick(\'items\', this)"> ' + esc(s) + '</label>').join('')).join('') || '<div class="wr-note">—</div>';
+      const lbl = (set, all, one) => !set.size ? all : set.size === 1 ? [...set][0] : set.size + ' ' + one;
+      document.getElementById('coEmpLbl').textContent = lbl(CO.emps, 'كل الموظفين', 'موظفين');
+      document.getElementById('coCatLbl').textContent = lbl(CO.cats, 'كل التصنيفات', 'تصنيفات');
+      document.getElementById('coItemLbl').textContent = lbl(CO.items, 'كل الأصناف', 'أصناف');
+    }
+    function coPick(kind, el) {
+      if (el.checked) CO[kind].add(el.value); else CO[kind].delete(el.value);
+      if (kind === 'emps') coBuildCats(); else if (kind === 'cats') coBuildItems(); else coBuildItems();
+      coRender();
+    }
+    function coMsAll(kind, on) {
+      const id = { emps: 'coEmpList', cats: 'coCatList', items: 'coItemList' }[kind];
+      CO[kind].clear();
+      if (on) document.querySelectorAll('#' + id + ' input[type=checkbox]').forEach(x => { if (x.closest('label').style.display !== 'none') CO[kind].add(x.value); });
+      document.querySelectorAll('#' + id + ' input[type=checkbox]').forEach(x => { x.checked = CO[kind].has(x.value); });
+      coPick(kind, { checked: false, value: '\u0000' });
+    }
+    function coRows() {
+      const q = document.getElementById('coSearch').value.trim().toLowerCase();
+      return CO.res.filter(r => (!CO.emps.size || CO.emps.has(r.employee)) && (!CO.cats.size || CO.cats.has(r.category || 'بدون تصنيف')) && (!CO.items.size || CO.items.has(r.service))
+        && (!q || [r.client, r.num, r.service, r.notes, r.employee].join(' ').toLowerCase().indexOf(q) !== -1));
+    }
+    function coSorted() { return coRows().slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (Number(a.num) || 0) - (Number(b.num) || 0)); }
+    // الكروت والملخص والإجمالي (من غير ما نعيد رسم التفاصيل — عشان الكتابة في الـ Adjust متتقطعش)
+    function coRenderTotals(rows) {
+      const tot = k => rows.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+      const card = (icon, label, val, sub) => '<div class="cash-method-card"><div class="cash-method-icon"><i class="fas ' + icon + '"></i></div><div class="cash-method-label">' + label + '</div><div class="cash-method-amount">' + val + '</div><div class="cash-method-sub">' + (sub || '') + '</div></div>';
+      const com = tot('commission'), adj = tot('adjust');
+      document.getElementById('coCards').innerHTML = card('fa-user-md', 'الموظفين', new Set(rows.map(r => r.employee)).size, rows.length + ' سطر')
+        + card('fa-receipt', 'صافي الأصناف', coM(tot('net')), 'اللي عليها عمولة') + card('fa-percentage', 'العمولات', coM(com), 'محسوبة من التعاقدات')
+        + card('fa-sliders-h', 'Adjust', coM(adj), rows.filter(r => r.adjust).length + ' تعديل') + card('fa-hand-holding-usd', 'الإجمالي المستحق', coM(com + adj), '');
+      // ملخص لكل موظف
+      const by = {};
+      rows.forEach(r => { const o = by[r.employee] || (by[r.employee] = { n: 0, net: 0, com: 0, adj: 0 }); o.n++; o.net += r.net; o.com += r.commission; o.adj += r.adjust; });
+      const emps = Object.keys(by).sort((a, b) => (by[b].com + by[b].adj) - (by[a].com + by[a].adj));
+      document.getElementById('coSumBody').innerHTML = emps.length ? emps.map(e => '<tr onclick="coOnlyEmp(\'' + esc(e).replace(/'/g, '&#39;') + '\')" title="اعرض تفاصيله بس"><td><b>' + esc(e) + '</b></td><td>' + by[e].n + '</td><td>' + coM(by[e].net) + '</td><td>' + coM(by[e].com) + '</td><td>' + coM(by[e].adj) + '</td><td><b>' + coM(by[e].com + by[e].adj) + '</b></td></tr>').join('')
+        : '<tr><td colspan="6" style="text-align:center; padding:22px; color:#999;">مفيش عمولات — ضيف التعاقدات من تاب "التعاقدات"</td></tr>';
+      document.getElementById('coSumFoot').innerHTML = emps.length ? '<tr><td>الإجمالي</td><td>' + rows.length + '</td><td>' + coM(tot('net')) + '</td><td>' + coM(com) + '</td><td>' + coM(adj) + '</td><td>' + coM(com + adj) + '</td></tr>' : '';
+      document.getElementById('coResFoot').innerHTML = rows.length ? '<tr><td colspan="5">الإجمالي (' + rows.length + ' سطر)</td><td>' + coM(tot('net')) + '</td><td colspan="3"></td><td>' + coM(com) + '</td><td>' + coM(adj) + '</td><td></td><td>' + coM(com + adj) + '</td></tr>' : '';
+    }
+    function coRender() {
+      const rows = coSorted();
+      coRenderTotals(rows);
+      const ed = CO.canAdjust;
+      document.getElementById('coResBody').innerHTML = rows.length ? rows.map(r => '<tr data-k="' + esc(r.key) + '"><td style="white-space:nowrap;">' + esc(wrDate(r.date)) + '</td><td>' + esc(r.num) + '</td><td>' + esc(r.client) + '</td>'
+        + '<td>' + esc(r.service) + '<div class="cc-sub">' + esc(r.category) + '</div></td><td>' + esc(String(r.qty)) + '</td><td>' + coM(r.net) + '</td>'
+        + '<td>' + esc(r.employee) + '<div class="cc-sub">' + esc(CO_ROLES[r.role] || r.role) + '</div></td><td class="cc-sub">' + esc(r.rule) + '</td><td>' + (r.on === '' ? '—' : coM(r.on)) + '</td>'
+        + '<td>' + coM(r.commission) + '</td>'
+        + '<td>' + (ed ? '<input type="number" step="0.01" class="co-adj" value="' + (r.adjust || '') + '" placeholder="0" onchange="coAdjust(this)">' : coM(r.adjust)) + '</td>'
+        + '<td>' + (ed ? '<input type="text" class="co-note" value="' + esc(r.notes) + '" placeholder="ملاحظة" onchange="coAdjust(this)">' : esc(r.notes)) + '</td>'
+        + '<td class="co-tot"><b>' + coM(r.commission + r.adjust) + '</b></td></tr>').join('')
+        : '<tr><td colspan="13" style="text-align:center; padding:22px; color:#999;">مفيش سطور</td></tr>';
+    }
+    function coOnlyEmp(e) { CO.emps = new Set([e]); coBuildFilters(); coRender(); document.getElementById('coResTable').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    // Adjust: بيتحفظ أول ما تسيب الخانة
+    async function coAdjust(el) {
+      const tr = el.closest('tr'), r = CO.res.find(x => x.key === tr.dataset.k);
+      if (!r) return;
+      const aEl = tr.querySelector('.co-adj'), nEl = tr.querySelector('.co-note');
+      const amount = parseFloat(aEl.value) || 0, notes = nEl.value.trim();
+      [aEl, nEl].forEach(x => { x.classList.remove('saved'); x.classList.add('saving'); });
+      try {
+        await svPost({ action: 'comAdjust', key: r.key, amount: amount, notes: notes, num: r.num, date: r.date, client: r.client, service: r.service, employee: r.employee, employeeId: r.employeeId, role: r.role });
+        r.adjust = amount; r.notes = notes;
+        tr.querySelector('.co-tot').innerHTML = '<b>' + coM(r.commission + r.adjust) + '</b>';
+        [aEl, nEl].forEach(x => { x.classList.remove('saving'); x.classList.add('saved'); });
+        coRenderTotals(coSorted());
+      } catch (e) { [aEl, nEl].forEach(x => x.classList.remove('saving')); toast(e.message || 'تعذر الحفظ', true); }
+    }
+    function coResExport() {
+      const rows = coSorted();
+      const t = k => Math.round(rows.reduce((a, r) => a + (Number(r[k]) || 0), 0) * 100) / 100;
+      return { headers: ['التاريخ', 'الفاتورة', 'العميل', 'الصنف', 'التصنيف', 'الكمية', 'الصافي', 'الموظف', 'الدور', 'الحساب', 'محسوبة على', 'العمولة', 'Adjust', 'ملاحظة', 'الإجمالي'],
+        rows: rows.map(r => [wrDate(r.date), r.num, r.client, r.service, r.category, r.qty, r.net, r.employee, CO_ROLES[r.role] || r.role, r.rule, r.on === '' ? '' : r.on, r.commission, r.adjust, r.notes, Math.round((r.commission + r.adjust) * 100) / 100]),
+        foot: rows.length ? [['الإجمالي', rows.length + ' سطر', '', '', '', '', t('net'), '', '', '', '', t('commission'), t('adjust'), '', Math.round((t('commission') + t('adjust')) * 100) / 100]] : [] };
+    }
+    function coTitle(what) {
+      const f = CO.emps.size ? ' — ' + [...CO.emps].join('، ') : '';
+      return what + ' — من ' + wrDate(CO.from) + ' إلى ' + wrDate(CO.to) + f;
+    }
+
+    // ── التعاقدات
+    async function coRulLoad() {
+      if (!coCan('Rules', 'view')) return;
+      document.getElementById('coRulBody').innerHTML = '<tr><td colspan="11" style="text-align:center; padding:24px; color:#999;"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</td></tr>';
+      try { coRulApply(await ccGet({ action: 'commissions', view: 'rules' })); }
+      catch (e) { document.getElementById('coRulBody').innerHTML = '<tr><td colspan="11" style="color:var(--danger); padding:16px;">' + esc(e.message || 'تعذر التحميل') + '</td></tr>'; }
+    }
+    function coRulApply(res) {
+      CO.rul = { employees: res.employees || [], services: res.services || [], rules: res.rules || [] };
+      const sel = document.getElementById('coRulEmp'), cur = sel.value;
+      const cnt = {}; CO.rul.rules.forEach(r => { const k = r.employeeId || r.employee; cnt[k] = (cnt[k] || 0) + 1; });
+      const emps = CO.rul.employees.filter(e => e.active || cnt[e.id || e.name]).sort((a, b) => (cnt[b.id || b.name] ? 1 : 0) - (cnt[a.id || a.name] ? 1 : 0) || a.name.localeCompare(b.name, 'ar'));
+      sel.innerHTML = '<option value="">— اختار الموظف —</option>' + emps.map(e => '<option value="' + esc(e.id || e.name) + '">' + esc(e.name) + (cnt[e.id || e.name] ? ' (' + cnt[e.id || e.name] + ' صنف)' : '') + '</option>').join('');
+      if (cur && [...sel.options].some(o => o.value === cur)) sel.value = cur;
+      // قوايم الإضافة
+      const cats = [...new Set(CO.rul.services.filter(s => s.active).map(s => s.category).filter(Boolean))];
+      document.getElementById('coAddCatList').innerHTML = cats.map(c => '<label><input type="checkbox" value="' + esc(c) + '"' + (CO.addCats.has(c) ? ' checked' : '') + ' onchange="coAddPick(\'addCats\', this)"> ' + esc(c) + ' <span class="cc-sub">(' + CO.rul.services.filter(s => s.active && s.category === c).length + ')</span></label>').join('');
+      const by = {}; CO.rul.services.filter(s => s.active).forEach(s => { (by[s.category || 'بدون تصنيف'] = by[s.category || 'بدون تصنيف'] || []).push(s); });
+      document.getElementById('coAddSvcList').innerHTML = Object.keys(by).map(c => '<div class="grp">' + esc(c) + '</div>' + by[c].map(s => '<label><input type="checkbox" value="' + esc(s.id) + '"' + (CO.addSvcs.has(s.id) ? ' checked' : '') + ' onchange="coAddPick(\'addSvcs\', this)"> ' + esc(s.name) + '</label>').join('')).join('');
+      coAddLabels();
+      document.getElementById('coAddBox').style.display = coCan('Rules', 'add') ? '' : 'none';
+      document.getElementById('coDelSel').style.display = coCan('Rules', 'delete') ? '' : 'none';
+      coCalcChg();
+      coRulRender();
+    }
+    function coAddPick(kind, el) { if (el.checked) CO[kind].add(el.value); else CO[kind].delete(el.value); coAddLabels(); }
+    function coAddLabels() {
+      document.getElementById('coAddCatLbl').textContent = !CO.addCats.size ? 'اختار تصنيف' : CO.addCats.size === 1 ? [...CO.addCats][0] : CO.addCats.size + ' تصنيفات';
+      document.getElementById('coAddSvcLbl').textContent = !CO.addSvcs.size ? 'اختار أصناف' : CO.addSvcs.size + ' صنف';
+    }
+    function coCalcChg() {
+      const pct = document.getElementById('coCalc').value === 'Percent';
+      document.querySelectorAll('#coAddBox .co-pct').forEach(x => { x.style.display = pct ? '' : 'none'; });
+      document.getElementById('coValueLbl').textContent = pct ? 'النسبة %' : 'المبلغ (لكل سطر)';
+    }
+    function coRuleForm() {
+      return { role: document.getElementById('coRole').value, calc: document.getElementById('coCalc').value, basis: document.getElementById('coBasis').value,
+        deduct: document.getElementById('coDeduct').value, value: document.getElementById('coValue').value };
+    }
+    function coSvc(id) { return CO.rul ? CO.rul.services.find(s => s.id === id) : null; }
+    function coExample(r) {   // العمولة على السعر الحالي للصنف (سطر واحد بكمية 1)
+      const s = coSvc(r.serviceId); if (!s || s.price === '') return '—';
+      const price = Number(s.price) || 0, d = Number(s.cost) || 0, a = Number(s.adminCost) || 0;
+      if (r.calc === 'Fixed') return coM(r.value);
+      const on = price - (r.deduct === 'Direct' ? d : r.deduct === 'Total' ? d + a : 0);
+      return coM(on * (Number(r.value) || 0) / 100) + '<div class="cc-sub">من ' + coM(on) + '</div>';
+    }
+    function coRulRender() {
+      if (!CO.rul) return;
+      const ek = document.getElementById('coRulEmp').value, q = document.getElementById('coRulSearch').value.trim().toLowerCase();
+      const ed = coCan('Rules', 'edit'), del = coCan('Rules', 'delete');
+      CO.sel.clear(); document.getElementById('coSelAll').checked = false;
+      if (!ek) { document.getElementById('coRulBody').innerHTML = '<tr><td colspan="11" style="text-align:center; padding:24px; color:#999;">اختار الموظف عشان تشوف تعاقده أو تضيفله</td></tr>'; document.getElementById('coRulCount').textContent = ''; return; }
+      const rank = {}; CO.rul.services.forEach((s, i) => { rank[s.id] = i; });
+      const rows = CO.rul.rules.filter(r => (r.employeeId || r.employee) === ek && (!q || (r.service + ' ' + r.category).toLowerCase().indexOf(q) !== -1))
+        .sort((a, b) => (rank[a.serviceId] === undefined ? 1e9 : rank[a.serviceId]) - (rank[b.serviceId] === undefined ? 1e9 : rank[b.serviceId]));
+      document.getElementById('coRulCount').textContent = rows.length + ' صنف في التعاقد';
+      const opt = (o, v) => Object.keys(o).map(k => '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + o[k] + '</option>').join('');
+      const dis = ed ? '' : ' disabled';
+      document.getElementById('coRulBody').innerHTML = rows.length ? rows.map(r => {
+        const s = coSvc(r.serviceId), pct = r.calc !== 'Fixed';
+        return '<tr data-id="' + esc(r.id) + '"' + (s && !s.active ? ' class="off" title="الصنف موقوف"' : '') + '><td><input type="checkbox" class="co-sel" onchange="coSel(this)"></td><td><b>' + esc(r.service) + '</b></td><td>' + esc(r.category) + '</td><td>' + (s && s.price !== '' ? coM(s.price) : '—') + '</td>'
+          + '<td><select data-f="role" onchange="coRulEdit(this)"' + dis + '>' + opt({ Exec: 'الدكتور/الأخصائي', Doctor: 'الدكتور', Specialist: 'الأخصائي', Persuasion: 'الإقناع' }, r.role) + '</select></td>'
+          + '<td><select data-f="calc" onchange="coRulEdit(this)"' + dis + '>' + opt({ Percent: 'نسبة %', Fixed: 'مبلغ معين' }, r.calc === 'FixedQty' ? 'Fixed' : r.calc) + '</select></td>'
+          + '<td><select data-f="basis" onchange="coRulEdit(this)"' + dis + (pct ? '' : ' disabled') + '>' + opt({ Net: 'الصافي', Price: 'الأساسي' }, r.basis) + '</select></td>'
+          + '<td><select data-f="deduct" onchange="coRulEdit(this)"' + dis + (pct ? '' : ' disabled') + '>' + opt({ None: 'بدون', Direct: 'التكلفة المباشرة', Total: 'إجمالي التكلفة' }, r.deduct) + '</select></td>'
+          + '<td><input type="number" min="0" step="0.01" data-f="value" value="' + r.value + '" onchange="coRulEdit(this)"' + dis + '>' + (pct ? ' %' : '') + '</td>'
+          + '<td>' + coExample(r) + '</td>'
+          + '<td>' + (del ? '<button class="cx-del" title="شيل الصنف من التعاقد" onclick="coDelRules([\'' + esc(r.id) + '\'])"><i class="fas fa-trash"></i></button>' : '') + '</td></tr>';
+      }).join('') : '<tr><td colspan="11" style="text-align:center; padding:24px; color:#999;">مفيش أصناف في تعاقده — ضيف تصنيف أو أصناف من فوق</td></tr>';
+    }
+    function coSel(cb) { const id = cb.closest('tr').dataset.id; if (cb.checked) CO.sel.add(id); else CO.sel.delete(id); }
+    function coSelAll(on) { document.querySelectorAll('#coRulBody .co-sel').forEach(cb => { cb.checked = on; coSel(cb); }); }
+    async function coRulPost(payload, btn) {
+      const orig = btn ? btn.innerHTML : '';
+      if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...'; }
+      try { const res = await svPost(payload); coRulApply(res); toast(res.message || 'تم'); return res; }
+      catch (e) { toast(e.message || 'تعذر الحفظ', true); showErr('coAddErr', e.message || 'تعذر الحفظ'); return null; }
+      finally { if (btn) { btn.disabled = false; btn.innerHTML = orig; } }
+    }
+    async function coAddRules() {
+      showErr('coAddErr', '');
+      const ek = document.getElementById('coRulEmp').value;
+      if (!ek) return showErr('coAddErr', 'اختار الموظف الأول.');
+      if (!CO.addCats.size && !CO.addSvcs.size) return showErr('coAddErr', 'اختار تصنيف أو أصناف.');
+      const rule = coRuleForm();
+      if (rule.value === '') return showErr('coAddErr', rule.calc === 'Percent' ? 'اكتب النسبة.' : 'اكتب المبلغ.');
+      const e = CO.rul.employees.find(x => (x.id || x.name) === ek);
+      const r = await coRulPost({ action: 'comAddRules', employeeId: e ? e.id : '', employee: e ? e.name : ek, categories: [...CO.addCats], serviceIds: [...CO.addSvcs], rule: rule }, document.getElementById('coAddBtn'));
+      if (r) { CO.addCats.clear(); CO.addSvcs.clear(); coRulApply(r); }
+    }
+    async function coBulkApply() {
+      showErr('coAddErr', '');
+      if (!CO.sel.size) return showErr('coAddErr', 'علّم أصناف في الجدول الأول.');
+      const rule = coRuleForm();
+      if (rule.value === '') return showErr('coAddErr', 'اكتب القيمة.');
+      if (!confirm('تطبيق (' + (rule.calc === 'Percent' ? rule.value + '%' : rule.value + ' لكل سطر') + ') على ' + CO.sel.size + ' صنف؟')) return;
+      await coRulPost({ action: 'comUpdateRules', ids: [...CO.sel], patch: rule }, document.getElementById('coBulkBtn'));
+    }
+    async function coRulEdit(el) {
+      const id = el.closest('tr').dataset.id, f = el.dataset.f;
+      const patch = {}; patch[f] = el.value;
+      if (f === 'value') patch.calc = el.closest('tr').querySelector('select[data-f="calc"]').value;
+      el.disabled = true;
+      await coRulPost({ action: 'comUpdateRules', ids: [id], patch: patch });
+    }
+    function coDelSelected() { if (!CO.sel.size) { toast('علّم أصناف الأول', true); return; } coDelRules([...CO.sel]); }
+    async function coDelRules(ids) {
+      if (!confirm('شيل ' + ids.length + ' صنف من التعاقد؟')) return;
+      await coRulPost({ action: 'comDeleteRules', ids: ids });
+    }
+    function coRulExport() {
+      const ek = document.getElementById('coRulEmp').value;
+      const rows = CO.rul ? CO.rul.rules.filter(r => (r.employeeId || r.employee) === ek) : [];
+      const B = { Net: 'الصافي', Price: 'الأساسي' }, D = { None: '', Direct: 'التكلفة المباشرة', Total: 'إجمالي التكلفة' };
+      return { headers: ['الصنف', 'التصنيف', 'السعر', 'بياخد على', 'الحساب', 'من', 'بعد خصم', 'القيمة'],
+        rows: rows.map(r => { const s = coSvc(r.serviceId); return [r.service, r.category, s && s.price !== '' ? Number(s.price) : '', CO_ROLES[r.role] || r.role, r.calc === 'Percent' ? 'نسبة %' : 'مبلغ معين', r.calc === 'Percent' ? B[r.basis] : '', r.calc === 'Percent' ? D[r.deduct] : '', r.value]; }), foot: [] };
     }
 
     // ═══════════════════════════ التقارير المالية — المبيعات ═══════════════════════════
@@ -14390,7 +14775,7 @@ loadData(true);
         const comp = isB ? '<div class="bd-comp">' + (i.components || []).map(c => esc(c.name) + ' ×' + ccNum(c.qty)).join(' · ') + '</div>' : '';
         return '<tr class="' + (i.active ? '' : 'it-off') + '"><td class="wide"><div class="cc-svc">' + (isB ? '<span class="bd-badge"><i class="fas fa-gift"></i> باكدج</span> ' : '') + esc(i.name) + '</div><div class="cc-sub">' + esc(i.folder) + (i.online ? ' · <span style="color:var(--primary-green);">ظاهر للعملاء</span>' : '') + (i.inBundles ? ' · جوه ' + i.inBundles + ' باكدج' : '') + '</div>' + comp + '</td>'
           + '<td data-l="التخصص / التصنيف">' + esc(ccSecName(i.speciality)) + '<div class="cc-sub">' + esc(i.salesCategory || '—') + '</div></td>'
-          + '<td data-l="السعر">' + money(i.price) + (hasOffer(i.offerPrice) ? '<div><span class="offer-tag" style="margin:0;">عرض ' + money(i.offerPrice) + '</span></div>' : '') + '</td><td data-l="التكلفة">' + money(i.cost) + '</td>'
+          + '<td data-l="السعر">' + money(i.price) + (hasOffer(i.offerPrice) ? '<div><span class="offer-tag" style="margin:0;">عرض ' + money(i.offerPrice) + '</span></div>' : '') + '</td><td data-l="التكلفة">' + money(i.cost) + (i.adminCost !== '' && i.adminCost !== undefined && Number(i.adminCost) ? '<div class="cc-sub" title="التكلفة الإدارية">+ ' + money(i.adminCost) + ' إدارية</div>' : '') + '</td>'
           + '<td data-l="المتابعة">' + (isB ? (i.components || []).length + ' صنف جواه' : esc(trackLabel(i, true) || '—')) + '</td><td data-l="الحركات">' + mv + '</td>'
           + '<td data-l="الحالة"><span class="cc-badge' + (i.active ? '' : ' expired') + '">' + (i.active ? 'شغال' : 'موقوف') + '</span></td>'
           + '<td class="wide"><div class="mg-actions">' + acts + '</div></td></tr>';
@@ -14424,6 +14809,11 @@ loadData(true);
       } else box.style.display = 'none';
       return null;
     }
+    function itTotalCost() {
+      const n = id => parseFloat(String(document.getElementById(id).value || '').replace(/,/g, '')) || 0;
+      const t = n('itCost') + n('itAdminCost');
+      document.getElementById('itTotalCost').value = t ? (Math.round(t * 100) / 100).toLocaleString('en-US') : '';
+    }
     function openItemModal(id) {
       const it = id ? ITEMS.items.find(x => x.id === id) : null;
       itEdit = { id: it ? it.id : '' };
@@ -14440,7 +14830,7 @@ loadData(true);
       itFillDefStaff(it ? it.defaultStaff : '');
       fillSalesCatSelect('itSalesCat', it ? it.salesCategory : '');
       const set = (k, v) => { document.getElementById(k).value = v === undefined || v === null ? '' : v; };
-      set('itPrice', it ? it.price : ''); set('itCost', it ? it.cost : '');
+      set('itPrice', it ? it.price : ''); set('itCost', it ? it.cost : ''); set('itAdminCost', it && it.adminCost !== undefined ? it.adminCost : ''); itTotalCost();
       set('itTeam', it ? it.teamPrice : ''); set('itFamily', it ? it.familyPrice : ''); set('itOffer', it ? it.offerPrice : '');
       set('itTrackType', it ? it.trackType : ''); set('itTrackMode', it && it.trackMode ? it.trackMode : 'Multi');
       set('itTrackQty', it ? it.trackQty : ''); set('itValidity', it ? it.validityDays : '');
@@ -14474,7 +14864,7 @@ loadData(true);
       const defSt = document.getElementById('itDefStaff').value, stPool = specStaff(g('itSpecSel'));
       if (defSt && stPool.doctors.indexOf(defSt) === -1 && stPool.specialists.indexOf(defSt) === -1) { showErr('itError', '"' + defSt + '" مش من موظفين التخصص ده — اختار حد تاني أو "من غير".'); return; }
       const data = { id: itEdit.id, name, category: g('itFolder'), speciality: g('itSpecSel'), defaultStaff: defSt, salesCategory: readSalesCat('itSalesCat'),
-        price: g('itPrice'), cost: g('itCost'), teamPrice: g('itTeam'), familyPrice: g('itFamily'), offerPrice: g('itOffer'),
+        price: g('itPrice'), cost: g('itCost'), adminCost: g('itAdminCost'), teamPrice: g('itTeam'), familyPrice: g('itFamily'), offerPrice: g('itOffer'),
         trackType: g('itTrackType'), trackMode: g('itTrackMode'), trackQty: g('itTrackQty'), validityDays: g('itValidity'),
         active: document.getElementById('itActive').checked, online: document.getElementById('itOnline').checked };
       const btn = document.getElementById('itSave'), orig = btn.innerHTML;
