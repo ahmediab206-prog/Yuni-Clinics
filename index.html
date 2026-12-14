@@ -3391,7 +3391,7 @@ loadData(true);
           <h3 class="pu-sub-h"><i class="fas fa-user-md"></i> ملخص كل موظف</h3>
           <div class="table-container"><table id="coSumTable"><thead><tr><th>الموظف / الدكتور</th><th>عدد السطور</th><th>صافي الأصناف</th><th>العمولة</th><th>Adjust</th><th>الإجمالي المستحق</th></tr></thead><tbody id="coSumBody"></tbody><tfoot id="coSumFoot"></tfoot></table></div>
           <h3 class="pu-sub-h"><i class="fas fa-list"></i> التفاصيل</h3>
-          <div class="table-container"><table id="coResTable"><thead><tr><th>التاريخ</th><th>الفاتورة</th><th>العميل</th><th>الصنف</th><th>الكمية</th><th>الصافي</th><th>الموظف</th><th>الحساب</th><th>محسوبة على</th><th>العمولة</th><th>Adjust</th><th>ملاحظة</th><th>الإجمالي</th></tr></thead><tbody id="coResBody"></tbody><tfoot id="coResFoot"></tfoot></table></div>
+          <div class="table-container"><table id="coResTable"><thead><tr><th>التاريخ</th><th>المصدر</th><th>العميل</th><th>الصنف</th><th>الكمية</th><th>الصافي</th><th>الموظف</th><th>الحساب</th><th>محسوبة على</th><th>العمولة</th><th>Adjust</th><th>ملاحظة</th><th>الإجمالي</th></tr></thead><tbody id="coResBody"></tbody><tfoot id="coResFoot"></tfoot></table></div>
         </div>
 
         <!-- التعاقدات -->
@@ -3410,8 +3410,8 @@ loadData(true);
                   <div class="fr-ms-panel"><input type="text" placeholder="بحث..." oninput="frMsFilter('coAddSvcMs', this.value)"><div class="fr-ms-list" id="coAddSvcList"></div></div></div></div>
             </div>
             <div class="pu-grid">
-              <div class="cx-field"><label for="coRole">بياخد على</label><select id="coRole"><option value="Exec">الدكتور / الأخصائي اللي اشتغل</option><option value="Doctor">الدكتور بس</option><option value="Specialist">الأخصائي بس</option><option value="Persuasion">الإقناع</option></select></div>
-              <div class="cx-field"><label for="coCalc">طريقة الحساب</label><select id="coCalc" onchange="coCalcChg()"><option value="Percent">نسبة %</option><option value="Fixed">مبلغ معين (لكل سطر)</option></select></div>
+              <div class="cx-field"><label for="coRole">بياخد على</label><select id="coRole"><option value="Exec">اللي اشتغل (الجلسة المتأكدة في البطاقة)</option><option value="Persuasion">الإقناع (من الفاتورة)</option></select></div>
+              <div class="cx-field"><label for="coCalc">طريقة الحساب</label><select id="coCalc" onchange="coCalcChg()"><option value="Percent">نسبة %</option><option value="Fixed">مبلغ لكل جلسة</option><option value="FixedQty">مبلغ لكل وحدة (نبضة)</option></select></div>
               <div class="cx-field co-pct"><label for="coBasis">من</label><select id="coBasis"><option value="Net">صافي سعر الصنف (Net Total)</option><option value="Price">السعر الأساسي</option></select></div>
               <div class="cx-field co-pct"><label for="coDeduct">بعد خصم</label><select id="coDeduct"><option value="None">بدون خصم</option><option value="Direct">التكلفة المباشرة</option><option value="Total">إجمالي التكلفة (مباشرة + إدارية)</option></select></div>
               <div class="cx-field"><label for="coValue" id="coValueLbl">النسبة %</label><input type="number" id="coValue" min="0" step="0.01" placeholder="مثال: 5"></div>
@@ -13179,7 +13179,7 @@ loadData(true);
     // النتيجة: عمولة كل سطر في المبيعات حسب تعاقد الموظف + Adjust وملاحظة لكل سطر
     // التعاقدات: لكل موظف أصنافه (تتضاف بتصنيف كامل أو أصناف معينة) وطريقة حسابها
     const CO = { tab: 'Res', from: '', to: '', res: [], canAdjust: false, rul: null, emps: new Set(), cats: new Set(), items: new Set(), addCats: new Set(), addSvcs: new Set(), sel: new Set(), loading: 0, inited: false };
-    const CO_ROLES = { Exec: 'الدكتور/الأخصائي', Doctor: 'الدكتور', Specialist: 'الأخصائي', Persuasion: 'الإقناع' };
+    const CO_ROLES = { Exec: 'اللي اشتغل', Doctor: 'الدكتور', Specialist: 'الأخصائي', Persuasion: 'الإقناع' };
     function coM(n) { return (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function coCan(sub, act) { return canSub('Commissions', sub, act); }
     function coInit() {
@@ -13224,7 +13224,7 @@ loadData(true);
         if (my !== CO.loading) return;
         CO.canAdjust = !!res.canAdjust;
         CO.res = (res.rows || []).map(r => ({ key: r[0], date: r[1], num: r[2], client: r[3], service: r[4], category: r[5], speciality: r[6], qty: r[7], net: r[8], price: r[9],
-          direct: r[10], admin: r[11], employee: r[12], employeeId: r[13], role: r[14], rule: r[15], on: r[16], commission: r[17], adjust: r[18] || 0, notes: r[19] || '' }));
+          direct: r[10], admin: r[11], employee: r[12], employeeId: r[13], role: r[14], rule: r[15], on: r[16], commission: r[17], adjust: r[18] || 0, notes: r[19] || '', src: r[21] || 'Sale', ref: r[22] || '' }));
         coBuildFilters(); coRender(); coMsg('');
       } catch (e) { if (my === CO.loading) coMsg('<span style="color:var(--danger);">' + esc(e.message || 'تعذر التحميل') + '</span>'); }
     }
@@ -13293,7 +13293,8 @@ loadData(true);
       const rows = coSorted();
       coRenderTotals(rows);
       const ed = CO.canAdjust;
-      document.getElementById('coResBody').innerHTML = rows.length ? rows.map(r => '<tr data-k="' + esc(r.key) + '"><td style="white-space:nowrap;">' + esc(wrDate(r.date)) + '</td><td>' + esc(r.num) + '</td><td>' + esc(r.client) + '</td>'
+      document.getElementById('coResBody').innerHTML = rows.length ? rows.map(r => '<tr data-k="' + esc(r.key) + '"><td style="white-space:nowrap;">' + esc(wrDate(r.date)) + '</td>'
+        + '<td>' + (r.src === 'Visit' ? '<span class="wr-tag pos" title="جلسة متأكدة في بطاقة العميل">جلسة</span><div class="cc-sub">' + (r.num ? 'فاتورة ' + esc(r.num) : 'رصيد من غير فاتورة') + '</div>' : '<span class="wr-tag">فاتورة</span><div class="cc-sub">' + esc(r.num) + '</div>') + '</td><td>' + esc(r.client) + '</td>'
         + '<td>' + esc(r.service) + '<div class="cc-sub">' + esc(r.category) + '</div></td><td>' + esc(String(r.qty)) + '</td><td>' + coM(r.net) + '</td>'
         + '<td>' + esc(r.employee) + '<div class="cc-sub">' + esc(CO_ROLES[r.role] || r.role) + '</div></td><td class="cc-sub">' + esc(r.rule) + '</td><td>' + (r.on === '' ? '—' : coM(r.on)) + '</td>'
         + '<td>' + coM(r.commission) + '</td>'
@@ -13321,9 +13322,9 @@ loadData(true);
     function coResExport() {
       const rows = coSorted();
       const t = k => Math.round(rows.reduce((a, r) => a + (Number(r[k]) || 0), 0) * 100) / 100;
-      return { headers: ['التاريخ', 'الفاتورة', 'العميل', 'الصنف', 'التصنيف', 'الكمية', 'الصافي', 'الموظف', 'الدور', 'الحساب', 'محسوبة على', 'العمولة', 'Adjust', 'ملاحظة', 'الإجمالي'],
-        rows: rows.map(r => [wrDate(r.date), r.num, r.client, r.service, r.category, r.qty, r.net, r.employee, CO_ROLES[r.role] || r.role, r.rule, r.on === '' ? '' : r.on, r.commission, r.adjust, r.notes, Math.round((r.commission + r.adjust) * 100) / 100]),
-        foot: rows.length ? [['الإجمالي', rows.length + ' سطر', '', '', '', '', t('net'), '', '', '', '', t('commission'), t('adjust'), '', Math.round((t('commission') + t('adjust')) * 100) / 100]] : [] };
+      return { headers: ['التاريخ', 'المصدر', 'الفاتورة', 'العميل', 'الصنف', 'التصنيف', 'الكمية', 'الصافي', 'الموظف', 'الدور', 'الحساب', 'محسوبة على', 'العمولة', 'Adjust', 'ملاحظة', 'الإجمالي'],
+        rows: rows.map(r => [wrDate(r.date), r.src === 'Visit' ? 'جلسة ' + r.ref : 'فاتورة', r.num, r.client, r.service, r.category, r.qty, r.net, r.employee, CO_ROLES[r.role] || r.role, r.rule, r.on === '' ? '' : r.on, r.commission, r.adjust, r.notes, Math.round((r.commission + r.adjust) * 100) / 100]),
+        foot: rows.length ? [['الإجمالي', rows.length + ' سطر', '', '', '', '', '', t('net'), '', '', '', '', t('commission'), t('adjust'), '', Math.round((t('commission') + t('adjust')) * 100) / 100]] : [] };
     }
     function coTitle(what) {
       const f = CO.emps.size ? ' — ' + [...CO.emps].join('، ') : '';
@@ -13363,7 +13364,8 @@ loadData(true);
     function coCalcChg() {
       const pct = document.getElementById('coCalc').value === 'Percent';
       document.querySelectorAll('#coAddBox .co-pct').forEach(x => { x.style.display = pct ? '' : 'none'; });
-      document.getElementById('coValueLbl').textContent = pct ? 'النسبة %' : 'المبلغ (لكل سطر)';
+      const c = document.getElementById('coCalc').value;
+      document.getElementById('coValueLbl').textContent = pct ? 'النسبة %' : c === 'FixedQty' ? 'المبلغ لكل وحدة (نبضة)' : 'المبلغ لكل جلسة';
     }
     function coRuleForm() {
       return { role: document.getElementById('coRole').value, calc: document.getElementById('coCalc').value, basis: document.getElementById('coBasis').value,
@@ -13373,7 +13375,8 @@ loadData(true);
     function coExample(r) {   // العمولة على السعر الحالي للصنف (سطر واحد بكمية 1)
       const s = coSvc(r.serviceId); if (!s || s.price === '') return '—';
       const price = Number(s.price) || 0, d = Number(s.cost) || 0, a = Number(s.adminCost) || 0;
-      if (r.calc === 'Fixed') return coM(r.value);
+      if (r.calc === 'Fixed') return coM(r.value) + '<div class="cc-sub">لكل جلسة</div>';
+      if (r.calc === 'FixedQty') return coM(r.value) + '<div class="cc-sub">لكل وحدة</div>';
       const on = price - (r.deduct === 'Direct' ? d : r.deduct === 'Total' ? d + a : 0);
       return coM(on * (Number(r.value) || 0) / 100) + '<div class="cc-sub">من ' + coM(on) + '</div>';
     }
@@ -13392,8 +13395,8 @@ loadData(true);
       document.getElementById('coRulBody').innerHTML = rows.length ? rows.map(r => {
         const s = coSvc(r.serviceId), pct = r.calc !== 'Fixed';
         return '<tr data-id="' + esc(r.id) + '"' + (s && !s.active ? ' class="off" title="الصنف موقوف"' : '') + '><td><input type="checkbox" class="co-sel" onchange="coSel(this)"></td><td><b>' + esc(r.service) + '</b></td><td>' + esc(r.category) + '</td><td>' + (s && s.price !== '' ? coM(s.price) : '—') + '</td>'
-          + '<td><select data-f="role" onchange="coRulEdit(this)"' + dis + '>' + opt({ Exec: 'الدكتور/الأخصائي', Doctor: 'الدكتور', Specialist: 'الأخصائي', Persuasion: 'الإقناع' }, r.role) + '</select></td>'
-          + '<td><select data-f="calc" onchange="coRulEdit(this)"' + dis + '>' + opt({ Percent: 'نسبة %', Fixed: 'مبلغ معين' }, r.calc === 'FixedQty' ? 'Fixed' : r.calc) + '</select></td>'
+          + '<td><select data-f="role" onchange="coRulEdit(this)"' + dis + '>' + opt(Object.assign({ Exec: 'اللي اشتغل', Persuasion: 'الإقناع' }, r.role === 'Doctor' ? { Doctor: 'الدكتور' } : {}, r.role === 'Specialist' ? { Specialist: 'الأخصائي' } : {}), r.role) + '</select></td>'
+          + '<td><select data-f="calc" onchange="coRulEdit(this)"' + dis + '>' + opt({ Percent: 'نسبة %', Fixed: 'لكل جلسة', FixedQty: 'لكل وحدة (نبضة)' }, r.calc) + '</select></td>'
           + '<td><select data-f="basis" onchange="coRulEdit(this)"' + dis + (pct ? '' : ' disabled') + '>' + opt({ Net: 'الصافي', Price: 'الأساسي' }, r.basis) + '</select></td>'
           + '<td><select data-f="deduct" onchange="coRulEdit(this)"' + dis + (pct ? '' : ' disabled') + '>' + opt({ None: 'بدون', Direct: 'التكلفة المباشرة', Total: 'إجمالي التكلفة' }, r.deduct) + '</select></td>'
           + '<td><input type="number" min="0" step="0.01" data-f="value" value="' + r.value + '" onchange="coRulEdit(this)"' + dis + '>' + (pct ? ' %' : '') + '</td>'
@@ -13426,7 +13429,7 @@ loadData(true);
       if (!CO.sel.size) return showErr('coAddErr', 'علّم أصناف في الجدول الأول.');
       const rule = coRuleForm();
       if (rule.value === '') return showErr('coAddErr', 'اكتب القيمة.');
-      if (!confirm('تطبيق (' + (rule.calc === 'Percent' ? rule.value + '%' : rule.value + ' لكل سطر') + ') على ' + CO.sel.size + ' صنف؟')) return;
+      if (!confirm('تطبيق (' + (rule.calc === 'Percent' ? rule.value + '%' : rule.value + (rule.calc === 'FixedQty' ? ' لكل وحدة' : ' لكل جلسة')) + ') على ' + CO.sel.size + ' صنف؟')) return;
       await coRulPost({ action: 'comUpdateRules', ids: [...CO.sel], patch: rule }, document.getElementById('coBulkBtn'));
     }
     async function coRulEdit(el) {
@@ -13446,7 +13449,7 @@ loadData(true);
       const rows = CO.rul ? CO.rul.rules.filter(r => (r.employeeId || r.employee) === ek) : [];
       const B = { Net: 'الصافي', Price: 'الأساسي' }, D = { None: '', Direct: 'التكلفة المباشرة', Total: 'إجمالي التكلفة' };
       return { headers: ['الصنف', 'التصنيف', 'السعر', 'بياخد على', 'الحساب', 'من', 'بعد خصم', 'القيمة'],
-        rows: rows.map(r => { const s = coSvc(r.serviceId); return [r.service, r.category, s && s.price !== '' ? Number(s.price) : '', CO_ROLES[r.role] || r.role, r.calc === 'Percent' ? 'نسبة %' : 'مبلغ معين', r.calc === 'Percent' ? B[r.basis] : '', r.calc === 'Percent' ? D[r.deduct] : '', r.value]; }), foot: [] };
+        rows: rows.map(r => { const s = coSvc(r.serviceId); return [r.service, r.category, s && s.price !== '' ? Number(s.price) : '', CO_ROLES[r.role] || r.role, r.calc === 'Percent' ? 'نسبة %' : r.calc === 'FixedQty' ? 'لكل وحدة (نبضة)' : 'لكل جلسة', r.calc === 'Percent' ? B[r.basis] : '', r.calc === 'Percent' ? D[r.deduct] : '', r.value]; }), foot: [] };
     }
 
     // ═══════════════════════════ التقارير المالية — المبيعات ═══════════════════════════
