@@ -4991,7 +4991,7 @@ loadData(true);
       <div class="fields">
         <div class="field"><label>من رصيد</label><select id="ccvPkg" onchange="ccvPkgChanged()"></select></div>
         <div class="cc-info" id="ccvInfo"></div>
-        <div class="field" id="ccvSvcWrap"><label>الخدمة *</label><input type="text" id="ccvService" list="ccSvcList" placeholder="اكتب أو اختار الخدمة (كشف، متابعة، ...)"></div>
+        <div class="field" id="ccvSvcWrap"><label>الخدمة *</label><input type="text" id="ccvService" list="ccSvcList" placeholder="اكتب أو اختار الخدمة (كشف، متابعة، ...)" oninput="ccvSyncStaff()"></div>
         <div class="two">
           <div class="field"><label>التاريخ *</label><input type="date" id="ccvDate" onchange="ccvCheck()"></div>
           <div class="field"><label>نوع الزيارة</label><input type="text" id="ccvType" list="ccTypeList" placeholder="كشف / متابعة / جلسة / حقن..."></div>
@@ -5002,7 +5002,7 @@ loadData(true);
             <div class="field"><label>نبضات Yag</label><input type="text" id="ccvDevYag" inputmode="numeric" placeholder="0" oninput="ccvDevSum()"></div>
           </div>
           <div class="field" id="ccvQtyWrap"><label>الكمية المستخدمة <span id="ccvUnit"></span></label><input type="text" id="ccvQty" inputmode="decimal" oninput="ccvCheck()" placeholder="مثال: 520"><div class="hint" id="ccvQtyHint"></div></div>
-          <div class="field"><label>الدكتور / الأخصائية</label><input type="text" id="ccvStaff" list="ccStaffList" placeholder="اختياري"></div>
+          <div class="field"><label>الدكتور / الأخصائية</label><input type="text" id="ccvStaff" list="ccStaffList" placeholder="اختياري" onfocus="ccvSyncStaff()"></div>
         </div>
         <div class="field"><label>الملاحظات</label><textarea id="ccvNotes" rows="4" placeholder="مثال: المنطقة، إعدادات الجهاز، نوع البشرة، الحقن المستخدم، رد فعل البشرة..."></textarea></div>
         <div class="field"><label>ميعاد المتابعة الجاية (اختياري)</label><input type="date" id="ccvNext"></div>
@@ -14151,7 +14151,27 @@ loadData(true);
       document.getElementById('ccTypeList').innerHTML = CC_VISIT_TYPES.map(t => '<option value="' + t + '">').join('');
       const staff = [...new Set((typeof globalData !== 'undefined' ? globalData : []).filter(r => r['Employee Name'] && empActive(r) && !/^(general|admin)$/i.test(String(r['Employee Category'] || '').trim()))
         .map(r => String(r['Employee Name']).trim()))].sort();
-      document.getElementById('ccStaffList').innerHTML = staff.map(n => '<option value="' + esc(n) + '">').join('');
+      CC_ALL_STAFF = staff;
+      ccSetStaffList('');
+    }
+    // قايمة الدكاترة/المتخصصين: لو الجلسة ليها تخصص بيظهر بس موظفين التخصص ده (زي الفاتورة) — من غير تخصص بيظهر الكل
+    let CC_ALL_STAFF = [];
+    function ccSpecOfService(name) {
+      const k = String(name || '').trim().toLowerCase();
+      const s = k ? CC.services.find(x => String(x.name || '').trim().toLowerCase() === k) : null;
+      return s ? s.speciality : '';
+    }
+    function ccSetStaffList(spec) {
+      const dl = document.getElementById('ccStaffList');
+      const known = spec && typeof specByName === 'function' && typeof specStaff === 'function' && specByName(spec);
+      if (!known) { dl.innerHTML = CC_ALL_STAFF.map(n => '<option value="' + esc(n) + '">').join(''); return; }
+      const st = specStaff(spec);
+      dl.innerHTML = st.doctors.map(n => '<option value="' + esc(n) + '">طبيب</option>').join('')
+        + st.specialists.map(n => '<option value="' + esc(n) + '">أخصائي</option>').join('');
+    }
+    function ccvSyncStaff() {
+      const id = document.getElementById('ccvPkg').value, p = id ? ccPkg(id) : null;
+      ccSetStaffList(p ? (p.speciality || ccSpecOfService(p.service)) : ccSpecOfService(document.getElementById('ccvService').value));
     }
 
     // ── نافذة الجلسة / الزيارة
@@ -14233,6 +14253,7 @@ loadData(true);
           if (p.type === 'Sessions' && !document.getElementById('ccvQty').value) document.getElementById('ccvQty').value = 1;
         }
       } else info.style.display = 'none';
+      ccvSyncStaff();
       ccvCheck();
     }
     function ccvRemaining(p) {
@@ -14632,7 +14653,7 @@ loadData(true);
             ? CC_DEVICES.map(dv => '<div class="field"><label>نبضات ' + dv + '</label><input type="text" class="dc-dev" data-dev="' + dv + '" inputmode="numeric" value="' + esc(v.devices && v.devices[dv] !== '' && v.devices[dv] !== undefined ? v.devices[dv] : '') + '" oninput="ccDayDevSum(this)" placeholder="0"></div>').join('')
               + '<div class="field"><label>الإجمالي (نبضة) *</label><input type="text" class="dc-qty dc-total" readonly value="' + esc(v.qty) + '" data-orig="' + esc(v.qty) + '" tabindex="-1"></div>'
             : p ? '<div class="field"><label>الكمية المستخدمة (' + esc(p.unit) + ') *</label><input type="text" class="dc-qty" inputmode="decimal" value="' + esc(v.qty === '' && p.type === 'Sessions' ? 1 : v.qty) + '" oninput="ccDayCheck(this)" placeholder="' + (instant ? '' : 'مثال: 520') + '"></div>' : '')
-          + '<div class="field"><label>الدكتور / الأخصائية</label><input type="text" class="dc-staff" list="ccStaffList" value="' + esc(v.staff) + '"></div>'
+          + '<div class="field"><label>الدكتور / الأخصائية</label><input type="text" class="dc-staff" list="ccStaffList" value="' + esc(v.staff) + '" data-spec="' + esc(v.speciality || (p && p.speciality) || ccSpecOfService(v.service)) + '" onfocus="ccSetStaffList(this.dataset.spec)"></div>'
           + '<div class="field"><label>المتابعة الجاية</label><input type="date" class="dc-next" value="' + esc(v.next) + '"></div></div>'
           + '<div class="field"><label>الملاحظات</label><textarea class="dc-notes" rows="3" placeholder="المنطقة، إعدادات الجهاز، نوع البشرة، الحقن المستخدم، رد فعل البشرة...">' + esc(v.notes) + '</textarea></div>'
           + (pending && p && !instant ? '<label class="check-row dc-skipw"><input type="checkbox" class="dc-skip" onchange="ccDaySkip(this)"> مفيش جلسة النهارده (العميل اشترى الرصيد بس)</label>' : '')
