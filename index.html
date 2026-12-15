@@ -14515,14 +14515,14 @@ loadData(true);
       const groups = ccDayGroups();
       const ST = { Pending: 'مستنية', Confirmed: 'اتأكدت', Skipped: 'متعملتش' };
       const rows = [];
-      groups.forEach(g => g.items.forEach(i => rows.push({ date: i.date, client: g.client, service: i.service, section: i.speciality ? specLabel(i.speciality) : '',
+      groups.forEach(g => g.items.forEach(i => rows.push({ sessionNo: i.sessionNo === '' || i.sessionNo == null ? '' : Number(i.sessionNo), date: i.date, client: g.client, service: i.service, section: i.speciality ? specLabel(i.speciality) : '',
         qty: i.qty === '' ? '' : Number(i.qty), qtyTxt: i.qty !== '' ? ccVisitQty(i).replace(/<[^>]*>/g, '') : '', status: (ST[i.status] || i.status) + (g.overdue && i.status === 'Pending' ? ' (متأخرة)' : ''), rawStatus: i.status,
         staff: i.staff || '', invoice: i.invoice || 'من البطاقة', user: i.user || '', confirmedBy: i.confirmedBy || '', confirmedAt: (i.confirmedAt || '').slice(0, 16) })));
       const so = CC.daySort || { k: 'date', dir: -1 };
       rows.sort((a, b) => { const x = a[so.k], y = b[so.k]; const c = (typeof x === 'number' && typeof y === 'number') ? x - y : String(x == null ? '' : x).localeCompare(String(y == null ? '' : y), 'ar', { numeric: true }); return c * so.dir || a.client.localeCompare(b.client, 'ar'); });
-      const headers = ['التاريخ', 'العميل', 'الخدمة', 'القسم', 'الكمية', 'الحالة', 'المتخصص / الدكتور', 'الفاتورة', 'سجّل', 'أكّد', 'وقت التأكيد'];
-      const out = rows.map(r => [ccDate(r.date), r.client, r.service, r.section, r.qtyTxt, r.status, r.staff, r.invoice, r.user, r.confirmedBy, r.confirmedAt]);
-      const foot = rows.length ? [[rows.length + ' جلسة', groups.length + ' بطاقة', 'مستنية ' + rows.filter(r => r.rawStatus === 'Pending').length, 'اتأكدت ' + rows.filter(r => r.rawStatus === 'Confirmed').length, '', '', '', '', '', '', '']] : [];
+      const headers = ['رقم الجلسة', 'التاريخ', 'العميل', 'الخدمة', 'القسم', 'الكمية', 'الحالة', 'المتخصص / الدكتور', 'الفاتورة', 'سجّل', 'أكّد', 'وقت التأكيد'];
+      const out = rows.map(r => [r.sessionNo, ccDate(r.date), r.client, r.service, r.section, r.qtyTxt, r.status, r.staff, r.invoice, r.user, r.confirmedBy, r.confirmedAt]);
+      const foot = rows.length ? [['', rows.length + ' جلسة', groups.length + ' بطاقة', 'مستنية ' + rows.filter(r => r.rawStatus === 'Pending').length, 'اتأكدت ' + rows.filter(r => r.rawStatus === 'Confirmed').length, '', '', '', '', '', '', '']] : [];
       return { headers: headers, rows: out, foot: foot };
     }
     function ccDayTitle() {
