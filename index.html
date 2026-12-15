@@ -14056,7 +14056,7 @@ loadData(true);
           : '<div class="cc-empty-sm">مفيش فواتير للعميل ده</div>';
       }
       document.getElementById('ccBody').innerHTML = html;
-      EXPORT_TABLES.forEach(t => { if (/^Client-/.test(t.file)) t.name = t.base + ' - ' + c.name; });
+      EXPORT_TABLES.forEach(t => { if (t.base && /^Client-/.test(t.file)) t.name = t.base + ' - ' + c.name; });   // بس سجل المتابعة وفواتير العميل — مش بطاقات اليوم ولا الأرصدة
     }
     function ccXpIdx(file) { return EXPORT_TABLES.findIndex(t => t.file === file); }
     function ccPkgHtml(p) {
