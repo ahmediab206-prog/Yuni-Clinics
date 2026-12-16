@@ -1057,6 +1057,12 @@
     .svx .cc-searchrow > .btn { height: 49px; }
     .svx .cc-daybar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
     .svx .cc-daypick { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .svx .cc-dayfilter { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
+    .svx .cc-dayq { position: relative; flex: 1 1 280px; max-width: 460px; }
+    .svx .cc-dayq i { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #9A937D; font-size: 13px; pointer-events: none; }
+    .svx .cc-dayq input { width: 100%; box-sizing: border-box; padding: 9px 34px 9px 12px; border-radius: 10px; border: 1.5px solid var(--border-color); background: #FAF8F5; font-family: inherit; font-size: 14px; }
+    .svx .cc-dayq input:focus, .svx .cc-dayfilter select:focus { outline: none; border-color: var(--primary-green); background: #fff; }
+    .svx .cc-dayfilter select { width: auto; flex: 0 0 auto; min-width: 150px; padding: 9px 12px; border-radius: 10px; border: 1.5px solid var(--border-color); background: #FAF8F5; font-family: inherit; font-size: 14px; color: var(--primary-green); font-weight: 700; }
     .svx .cc-daypick input[type=date] { width: auto !important; max-width: 165px; flex: 0 0 auto; }
     .svx .cc-day-table td, .svx .cc-day-table th { white-space: nowrap; }
     .svx .cc-daypick input { padding: 8px 10px; border-radius: 10px; border: 1.5px solid var(--border-color); font-family: inherit; }
@@ -5302,6 +5308,12 @@ loadData(true);
   <script>
 
     // ============================================================
+    // تطبيع نص البحث: بيتجاهل المسافات الزيادة وحروف زي (أ/إ/آ = ا، ة = ه، ى = ي) والتشكيل
+    // عشان اسم متسجل فيه مسافتين (زي "وفاء  ابراهيم") يطلع لما تكتبه بمسافة واحدة
+    // ============================================================
+    function srchN(s) { return String(s == null ? '' : s).toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim(); }
+
+    // ============================================================
     // التحقق من نطاق التاريخ: اليوم أو أمس فقط بدون Master Password
     // ============================================================
     function isDateAllowed(dateStr) {
@@ -5691,7 +5703,7 @@ loadData(true);
     function handleClientSearch(target) {
       target = target || 'sale';
       const ids = getClientFieldIds(target);
-      const query = document.getElementById(ids.input).value.trim().toLowerCase();
+      const query = srchN(document.getElementById(ids.input).value);
       const dropdown = document.getElementById(ids.dropdown);
 
       // أي تعديل يدوي في النص يلغي الاختيار السابق لحد ما تختار عميلة من القائمة
@@ -5712,9 +5724,9 @@ loadData(true);
       }
 
       const matches = clientsData.filter(item => {
-        const name = getClientField(item, ['Client Name']).toString().toLowerCase();
-        const phone1 = getClientField(item, ['Client Number']).toString().toLowerCase();
-        const phone2 = getClientField(item, ['Client Number 2']).toString().toLowerCase();
+        const name = srchN(getClientField(item, ['Client Name']));
+        const phone1 = srchN(getClientField(item, ['Client Number']));
+        const phone2 = srchN(getClientField(item, ['Client Number 2']));
         return name.includes(query) || phone1.includes(query) || phone2.includes(query);
       }).slice(0, 25);
 
@@ -7074,7 +7086,7 @@ loadData(true);
       let rows = expensesMasterData.slice().reverse().map((row, idx) => getExpMapped(row, expensesMasterData.length - idx));
 
       if (globalVal) {
-        rows = rows.filter(item => Object.values(item).some(v => v.toString().toLowerCase().includes(globalVal)));
+        { const gq = srchN(globalVal); rows = rows.filter(item => Object.values(item).some(v => srchN(v).includes(gq))); }
       }
 
       Object.keys(expActiveFilters).forEach(col => {
@@ -7645,7 +7657,7 @@ loadData(true);
         return;
       }
 
-      const globalSearchVal = document.getElementById('globalSearchInput').value.toLowerCase().trim();
+      const globalSearchVal = srchN(document.getElementById('globalSearchInput').value);
 
       let mappedRows = salesMasterData.slice().reverse().map((row, idx) => {
         const originalIndex = salesMasterData.length - idx;
@@ -7676,7 +7688,7 @@ loadData(true);
 
       if (globalSearchVal) {
         mappedRows = mappedRows.filter(item => {
-          return Object.values(item).some(val => val.toString().toLowerCase().includes(globalSearchVal));
+          return Object.values(item).some(val => srchN(val).includes(globalSearchVal));
         });
       }
 
@@ -7961,7 +7973,7 @@ loadData(true);
       let rows = logsMasterData.slice().reverse().map((row, idx) => getLogsMapped(row, logsMasterData.length - idx));
 
       if (globalVal) {
-        rows = rows.filter(item => Object.values(item).some(v => v.toString().toLowerCase().includes(globalVal)));
+        { const gq = srchN(globalVal); rows = rows.filter(item => Object.values(item).some(v => srchN(v).includes(gq))); }
       }
 
       Object.keys(logsActiveFilters).forEach(col => {
@@ -10474,7 +10486,7 @@ loadData(true);
 
       // ── بحث عام ──
       if (search) {
-        rows = rows.filter(r => Object.values(r).some(v => String(v).toLowerCase().includes(search)));
+        { const sq = srchN(search); rows = rows.filter(r => Object.values(r).some(v => srchN(v).includes(sq))); }
       }
 
       // ── Checkbox filters ──
@@ -13285,9 +13297,9 @@ loadData(true);
       coPick(kind, { checked: false, value: '\u0000' });
     }
     function coRows() {
-      const q = document.getElementById('coSearch').value.trim().toLowerCase();
+      const q = srchN(document.getElementById('coSearch').value);
       return CO.res.filter(r => (!CO.emps.size || CO.emps.has(r.employee)) && (!CO.cats.size || CO.cats.has(r.category || 'بدون تصنيف')) && (!CO.items.size || CO.items.has(r.service))
-        && (!q || [r.client, r.num, r.service, r.notes, r.employee].join(' ').toLowerCase().indexOf(q) !== -1));
+        && (!q || srchN([r.client, r.num, r.service, r.notes, r.employee].join(' ')).indexOf(q) !== -1));
     }
     function coSorted() { return coRows().slice().sort((a, b) => a.date < b.date ? -1 : a.date > b.date ? 1 : (Number(a.num) || 0) - (Number(b.num) || 0)); }
     // الكروت والملخص والإجمالي (من غير ما نعيد رسم التفاصيل — عشان الكتابة في الـ Adjust متتقطعش)
@@ -13955,11 +13967,11 @@ loadData(true);
 
     // ── البحث عن عميل
     function ccSearchInput() {
-      const q = document.getElementById('ccSearch').value.trim().toLowerCase();
+      const q = srchN(document.getElementById('ccSearch').value);
       const drop = document.getElementById('ccDrop');
       if (!q) { drop.classList.remove('active'); return; }
       const list = (clientsData || []).filter(c => {
-        const n = String(c['Client Name'] || '').toLowerCase();
+        const n = srchN(c['Client Name']);
         return n.indexOf(q) !== -1 || String(c['Client Number'] || '').indexOf(q) !== -1 || String(c['Client Number 2'] || '').indexOf(q) !== -1;
       }).slice(0, 20);
       drop.innerHTML = list.length
@@ -14505,11 +14517,34 @@ loadData(true);
     }
     // عرض الجدول: كل جلسة سطر — بيترتب بأي عمود
     // ── تصدير بطاقات الفترة (Excel / PDF) — نفس الفلتر والترتيب، شغال في عرض البطاقات والجدول
+    // فلتر بطاقات اليوم: القسم + بحث (عميل / خدمة / دكتور / فاتورة / رقم جلسة) + الحالة — العرض والجدول والتصدير كلهم بنفس الفلتر
+    function ccDayNorm(s) { return srchN(s); }
     function ccDayGroups() {
       const d = CC.dayData;
       if (!d) return [];
+      const q = ccDayNorm(CC.dayQ || ''), st = CC.daySt || 'all';
       const inSec = it => CC.daySection === 'all' || it.speciality === CC.daySection;
-      return d.groups.map(g => Object.assign({}, g, { items: g.items.filter(inSec) })).filter(g => g.items.length);
+      const inSt = (it, g) => st === 'all' || (st === 'Overdue' ? it.status === 'Pending' && g.overdue : st === 'Pending' ? it.status === 'Pending' && !g.overdue : it.status === st);
+      const inQ = (it, g) => !q || q.split(' ').every(w => ccDayNorm([g.client, it.service, it.staff, it.invoice, it.sessionNo, it.speciality ? specLabel(it.speciality) : ''].join(' ')).indexOf(w) !== -1);
+      return d.groups.map(g => Object.assign({}, g, { items: g.items.filter(it => inSec(it) && inSt(it, g) && inQ(it, g)) })).filter(g => g.items.length);
+    }
+    let ccDayQT = 0;
+    function ccDaySearch(v) {
+      CC.dayQ = v; clearTimeout(ccDayQT);
+      ccDayQT = setTimeout(() => {
+        ccRenderToday();
+        const el = document.getElementById('ccDayQ'); if (el) { el.focus(); const n = el.value.length; try { el.setSelectionRange(n, n); } catch (_) {} }
+      }, 220);
+    }
+    function ccSetDaySt(v) { CC.daySt = v; ccRenderToday(); }
+    function ccDayClearF() { CC.dayQ = ''; CC.daySt = 'all'; ccRenderToday(); }
+    function ccDayFilterBar(shown, total) {
+      const st = CC.daySt || 'all', on = !!(CC.dayQ || st !== 'all');
+      const opts = [['all', 'كل الحالات'], ['Pending', 'مستنية'], ['Overdue', 'متأخرة'], ['Confirmed', 'اتأكدت'], ['Skipped', 'متعملتش']];
+      return '<div class="cc-dayfilter"><div class="cc-dayq"><i class="fas fa-search"></i><input type="search" id="ccDayQ" placeholder="ابحث باسم العميل أو الخدمة أو الدكتور أو رقم الفاتورة..." value="' + esc(CC.dayQ || '') + '" oninput="ccDaySearch(this.value)" autocomplete="off"></div>'
+        + '<select id="ccDaySt" onchange="ccSetDaySt(this.value)" aria-label="الحالة">' + opts.map(o => '<option value="' + o[0] + '"' + (o[0] === st ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>'
+        + (on ? '<span class="cc-sub">ظاهر ' + shown + ' من ' + total + ' جلسة</span><button type="button" class="cc-chip" onclick="ccDayClearF()"><i class="fas fa-times"></i> مسح الفلتر</button>' : '')
+        + '</div>';
     }
     function ccDayExportData() {
       const groups = ccDayGroups();
@@ -14555,8 +14590,7 @@ loadData(true);
       const d = CC.dayData, rng = !!d.to, isToday = !rng && d.day === d.today;
       if (!CC.dayView) { try { CC.dayView = localStorage.getItem('yuni_cc_dayview') || 'cards'; } catch (_) { CC.dayView = 'cards'; } }
       const when = rng ? 'من ' + ccDate(d.day) + ' لـ ' + ccDate(d.to) : (isToday ? 'النهارده' : 'يوم ' + ccDate(d.day));
-      const inSec = it => CC.daySection === 'all' || it.speciality === CC.daySection;
-      const groups = d.groups.map(g => Object.assign({}, g, { items: g.items.filter(inSec) })).filter(g => g.items.length);
+      const groups = ccDayGroups();
       const pend = groups.filter(g => g.items.some(i => i.status === 'Pending'));
       const done = groups.filter(g => !g.items.some(i => i.status === 'Pending'));
       const nPend = pend.reduce((s, g) => s + g.items.filter(i => i.status === 'Pending').length, 0);
@@ -14568,6 +14602,8 @@ loadData(true);
         + [['today', 'النهارده'], ['week', 'آخر 7 أيام'], ['month', 'الشهر ده'], ['last', 'الشهر اللي فات']].map(x => '<button type="button" class="cc-chip" onclick="ccSetPeriod(\'' + x[0] + '\')">' + x[1] + '</button>').join('') + '</div>'
         + '<div class="cc-chips"><button type="button" class="cc-chip' + (CC.dayView !== 'table' ? ' on' : '') + '" onclick="ccSetDayView(\'cards\')"><i class="fas fa-th-large"></i> بطاقات</button><button type="button" class="cc-chip' + (CC.dayView === 'table' ? ' on' : '') + '" onclick="ccSetDayView(\'table\')"><i class="fas fa-table"></i> جدول</button>'
         + '<button type="button" class="xp-btn xl" onclick="ccDayExport(\'xl\', this)" title="تصدير البطاقات الظاهرة لـ Excel"><i class="fas fa-file-excel"></i> Excel</button><button type="button" class="xp-btn pdf" onclick="ccDayExport(\'pdf\')" title="تصدير البطاقات الظاهرة لـ PDF"><i class="fas fa-file-pdf"></i> PDF</button></div></div>';
+      const totAll = d.groups.reduce((s, g) => s + g.items.filter(it => CC.daySection === 'all' || it.speciality === CC.daySection).length, 0);
+      html += ccDayFilterBar(groups.reduce((s, g) => s + g.items.length, 0), totAll);
       // المستنية من أيام برا الفترة: بتظهر بس لو طلبتها
       if (d.backlog) html += '<div class="wr-note" style="margin:6px 0 10px;"><i class="fas fa-history"></i> ظاهر معاها المستنية تأكيد من أيام تانية — <a href="#" onclick="ccSetBacklog(false); return false;">اعرض ' + when + ' بس</a></div>';
       else if (d.otherPending) html += '<div class="wr-note" style="margin:6px 0 10px;color:#B06000;"><i class="fas fa-exclamation-circle"></i> فيه ' + d.otherPending + ' جلسة مستنية تأكيد من أيام تانية — <a href="#" onclick="ccSetBacklog(true); return false;">اعرضهم</a></div>';
