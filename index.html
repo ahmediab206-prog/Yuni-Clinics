@@ -5097,7 +5097,7 @@ loadData(true);
       <div class="fields">
         <div class="cc-hint" id="ccdNote" style="margin:0;"></div>
         <div id="ccDayBody" class="dc-list"></div>
-        <div class="cc-override" id="ccdOverride"><div class="msg" id="ccdOverrideMsg"><i class="fas fa-exclamation-triangle"></i> فيه كمية أكبر من المتاح أو رصيد منتهي — هتتسجل عادي ومكتوب عليها "تجاوز".</div><label>سبب التجاوز (اختياري)</label><input type="text" id="ccdReason" placeholder="مثال: تعويض جلسة / بموافقة الدكتور"></div>
+        <div class="cc-override" id="ccdOverride"><div class="msg" id="ccdOverrideMsg"><i class="fas fa-exclamation-triangle"></i> فيه كمية أكبر من المتاح أو رصيد منتهي — هتتسجل ومكتوب عليها "تجاوز"، والسبب بيتكتب في الملاحظات. لو انت مش المدير الجلسة هتستنى موافقة المدير.</div><label>سبب التجاوز (اختياري)</label><input type="text" id="ccdReason" placeholder="مثال: تعويض جلسة / بموافقة الدكتور"></div>
         <div class="modal-error" id="ccdError"></div>
         <div class="modal-actions">
           <button class="btn" id="ccdConfirm" onclick="ccDaySubmit('confirm')"><i class="fas fa-check-double"></i> تأكيد</button>
@@ -14023,7 +14023,7 @@ loadData(true);
       const live = p => p.status === 'open' || p.status === 'expired';
       const shown = CC.showClosed ? pk : pk.filter(live);
       const hiddenN = pk.length - pk.filter(live).length;
-      const visits = d.visits.filter(inSec).filter(v => v.status === 'Confirmed');
+      const visits = d.visits.filter(inSec).filter(v => v.status === 'Confirmed' || v.status === 'Approval');
       const pendingV = d.visits.filter(v => v.status === 'Pending');
       const bal = Number(c.balance) || 0;
       const canInv = d.canInvoices !== false && canSub('ClientCards', 'Invoices', 'view');
@@ -14101,6 +14101,7 @@ loadData(true);
     function ccVisitRow(v) {
       const tags = (v.source === 'Sale' ? '<span class="cc-tag">فاتورة ' + esc(v.invoice) + '</span>' : '')
         + (v.source === 'Transfer' ? '<span class="cc-tag">تحويل</span>' : '') + (v.override ? '<span class="cc-tag ovr">تجاوز</span>' : '')
+        + (v.status === 'Approval' ? '<span class="cc-tag ovr"><i class="fas fa-user-shield"></i> مستنية موافقة المدير</span>' + (CC.isManager ? ' <button type="button" class="cc-chip" onclick="ccApprove(\'' + esc(v.id) + '\', true, \'card\')"><i class="fas fa-check"></i> موافقة</button> <button type="button" class="cc-chip" onclick="ccApprove(\'' + esc(v.id) + '\', false, \'card\')"><i class="fas fa-times"></i> رفض</button>' : '') : '')
         + (v.confirmedBy ? '<div class="cc-sub"><i class="fas fa-check"></i> أكدها ' + esc(v.confirmedBy) + '</div>' : '');
       // التعديل والحذف حسب صلاحية "سجل المتابعة" (حركة التحويل بس اللي متتعدلش)
       const locked = v.source === 'Transfer';
@@ -14294,7 +14295,7 @@ loadData(true);
       const box = document.getElementById('ccvOverride');
       if (probs.length && CC.canOverride) {
         box.style.display = 'block';
-        document.getElementById('ccvOverrideMsg').innerHTML = '<i class="fas fa-exclamation-triangle"></i> ' + esc(probs.join(' — ')) + '. هتتسجل عادي ومكتوب عليها "تجاوز" — تقدر تكتب السبب.';
+        document.getElementById('ccvOverrideMsg').innerHTML = '<i class="fas fa-exclamation-triangle"></i> ' + esc(probs.join(' — ')) + '. هتتسجل ومكتوب عليها "تجاوز" والسبب بيتكتب في الملاحظات' + (CC.isManager ? '.' : ' — ولو الجلسة متأكدة هتستنى موافقة المدير.');
       } else box.style.display = 'none';
     }
     async function ccSaveVisit() {
@@ -14524,7 +14525,7 @@ loadData(true);
       if (!d) return [];
       const q = ccDayNorm(CC.dayQ || ''), st = CC.daySt || 'all';
       const inSec = it => CC.daySection === 'all' || it.speciality === CC.daySection;
-      const inSt = (it, g) => st === 'all' || (st === 'Overdue' ? it.status === 'Pending' && g.overdue : st === 'Pending' ? it.status === 'Pending' && !g.overdue : it.status === st);
+      const inSt = (it, g) => st === 'all' || (st === 'Override' ? ccIsOvr(it) : st === 'Overdue' ? it.status === 'Pending' && g.overdue : st === 'Pending' ? it.status === 'Pending' && !g.overdue : st === 'Confirmed' ? it.status === 'Confirmed' && !ccIsOvr(it) : it.status === st);
       const inQ = (it, g) => !q || q.split(' ').every(w => ccDayNorm([g.client, it.service, it.staff, it.invoice, it.sessionNo, it.speciality ? specLabel(it.speciality) : ''].join(' ')).indexOf(w) !== -1);
       return d.groups.map(g => Object.assign({}, g, { items: g.items.filter(it => inSec(it) && inSt(it, g) && inQ(it, g)) })).filter(g => g.items.length);
     }
@@ -14540,18 +14541,24 @@ loadData(true);
     function ccDayClearF() { CC.dayQ = ''; CC.daySt = 'all'; ccRenderToday(); }
     function ccDayFilterBar(shown, total) {
       const st = CC.daySt || 'all', on = !!(CC.dayQ || st !== 'all');
-      const opts = [['all', 'كل الحالات'], ['Pending', 'مستنية'], ['Overdue', 'متأخرة'], ['Confirmed', 'اتأكدت'], ['Skipped', 'متعملتش']];
+      const opts = [['all', 'كل الحالات'], ['Pending', 'مستنية'], ['Overdue', 'متأخرة'], ['Confirmed', 'اتأكدت'], ['Override', 'تجاوز'], ['Approval', 'تجاوز مستني موافقة المدير'], ['Skipped', 'متعملتش']];
       return '<div class="cc-dayfilter"><div class="cc-dayq"><i class="fas fa-search"></i><input type="search" id="ccDayQ" placeholder="ابحث باسم العميل أو الخدمة أو الدكتور أو رقم الفاتورة..." value="' + esc(CC.dayQ || '') + '" oninput="ccDaySearch(this.value)" autocomplete="off"></div>'
         + '<select id="ccDaySt" onchange="ccSetDaySt(this.value)" aria-label="الحالة">' + opts.map(o => '<option value="' + o[0] + '"' + (o[0] === st ? ' selected' : '') + '>' + o[1] + '</option>').join('') + '</select>'
         + (on ? '<span class="cc-sub">ظاهر ' + shown + ' من ' + total + ' جلسة</span><button type="button" class="cc-chip" onclick="ccDayClearF()"><i class="fas fa-times"></i> مسح الفلتر</button>' : '')
         + '</div>';
     }
+    // الحالة المعروضة: أي جلسة فيها تجاوز (متأكدة أو مستنية موافقة) حالتها "تجاوز" عشان تتفلتر
+    function ccIsOvr(i) { return !!i.override && (i.status === 'Confirmed' || i.status === 'Approval'); }
+    function ccStText(i, g) {
+      if (ccIsOvr(i)) return i.status === 'Approval' ? 'تجاوز — مستنية موافقة المدير' : 'تجاوز';
+      return ({ Pending: 'مستنية', Confirmed: 'اتأكدت', Skipped: 'متعملتش', Approval: 'مستنية موافقة المدير' }[i.status] || i.status) + (g && g.overdue && i.status === 'Pending' ? ' (متأخرة)' : '');
+    }
     function ccDayExportData() {
       const groups = ccDayGroups();
-      const ST = { Pending: 'مستنية', Confirmed: 'اتأكدت', Skipped: 'متعملتش' };
+      const ST = { Pending: 'مستنية', Confirmed: 'اتأكدت', Skipped: 'متعملتش', Approval: 'مستنية موافقة المدير' };
       const rows = [];
       groups.forEach(g => g.items.forEach(i => rows.push({ sessionNo: i.sessionNo === '' || i.sessionNo == null ? '' : Number(i.sessionNo), date: i.date, client: g.client, service: i.service, section: i.speciality ? specLabel(i.speciality) : '',
-        qty: i.qty === '' ? '' : Number(i.qty), qtyTxt: i.qty !== '' ? ccVisitQty(i).replace(/<[^>]*>/g, '') : '', status: (ST[i.status] || i.status) + (g.overdue && i.status === 'Pending' ? ' (متأخرة)' : ''), rawStatus: i.status,
+        qty: i.qty === '' ? '' : Number(i.qty), qtyTxt: i.qty !== '' ? ccVisitQty(i).replace(/<[^>]*>/g, '') : '', status: ccStText(i, g), rawStatus: i.status,
         staff: i.staff || '', invoice: i.invoice || 'من البطاقة', user: i.user || '', confirmedBy: i.confirmedBy || '', confirmedAt: (i.confirmedAt || '').slice(0, 16) })));
       const so = CC.daySort || { k: 'date', dir: -1 };
       rows.sort((a, b) => { const x = a[so.k], y = b[so.k]; const c = (typeof x === 'number' && typeof y === 'number') ? x - y : String(x == null ? '' : x).localeCompare(String(y == null ? '' : y), 'ar', { numeric: true }); return c * so.dir || a.client.localeCompare(b.client, 'ar'); });
@@ -14570,30 +14577,32 @@ loadData(true);
       if (kind === 'pdf') exportPdf(i); else exportExcel(i, btn);
     }
     function ccDayTable(groups) {
-      const ST = { Pending: 'مستنية', Confirmed: 'اتأكدت', Skipped: 'متعملتش' };
+      const ST = { Pending: 'مستنية', Confirmed: 'اتأكدت', Skipped: 'متعملتش', Approval: 'مستنية موافقة المدير' };
       const rows = [];
       groups.forEach(g => g.items.forEach(i => rows.push({ key: g.key, date: i.date, client: g.client, service: i.service, section: i.speciality ? specLabel(i.speciality) : '',
-        qty: i.qty === '' ? '' : Number(i.qty), qtyTxt: i.qty !== '' ? ccVisitQty(i) : '', status: ST[i.status] || i.status, rawStatus: i.status, staff: i.staff, invoice: i.invoice,
+        qty: i.qty === '' ? '' : Number(i.qty), qtyTxt: i.qty !== '' ? ccVisitQty(i) : '', status: ccStText(i), rawStatus: ccIsOvr(i) ? 'Override' : i.status, staff: i.staff, invoice: i.invoice,
         user: i.user, confirmedBy: i.confirmedBy, confirmedAt: (i.confirmedAt || '').slice(0, 16), overdue: g.overdue && i.status === 'Pending' })));
       const so = CC.daySort || { k: 'date', dir: -1 };
       rows.sort((a, b) => { const x = a[so.k], y = b[so.k]; const c = (typeof x === 'number' && typeof y === 'number') ? x - y : String(x == null ? '' : x).localeCompare(String(y == null ? '' : y), 'ar', { numeric: true }); return c * so.dir || a.client.localeCompare(b.client, 'ar'); });
       const cols = [['date', 'التاريخ'], ['client', 'العميل'], ['service', 'الخدمة'], ['section', 'القسم'], ['qty', 'الكمية'], ['status', 'الحالة'], ['staff', 'المتخصص / الدكتور'], ['invoice', 'الفاتورة'], ['user', 'سجّل'], ['confirmedBy', 'أكّد'], ['confirmedAt', 'وقت التأكيد']];
       const ar = k => so.k === k ? (so.dir > 0 ? ' ▲' : ' ▼') : '';
       return '<div class="table-container"><table id="ccDayTable" class="cc-day-table"><thead><tr>' + cols.map(c => '<th style="cursor:pointer;" onclick="ccDaySort(\'' + c[0] + '\')">' + c[1] + '<span style="color:var(--gold-accent);">' + ar(c[0]) + '</span></th>').join('') + '</tr></thead><tbody>'
-        + (rows.length ? rows.map(r => '<tr data-k="' + esc(r.key) + '" onclick="ccOpenDay(this.dataset.k)" style="cursor:pointer;' + (r.rawStatus === 'Pending' ? 'background:' + (r.overdue ? '#FDECEA' : '#FFF8E6') + ';' : '') + '">'
+        + (rows.length ? rows.map(r => '<tr data-k="' + esc(r.key) + '" onclick="ccOpenDay(this.dataset.k)" style="cursor:pointer;' + (r.rawStatus === 'Pending' ? 'background:' + (r.overdue ? '#FDECEA' : '#FFF8E6') + ';' : r.rawStatus === 'Override' ? 'background:#FBF1EF;' : '') + '">'
           + '<td>' + ccDate(r.date) + '</td><td><b>' + esc(r.client) + '</b></td><td>' + esc(r.service) + '</td><td>' + esc(r.section || '') + '</td><td>' + (r.qtyTxt || '') + '</td>'
           + '<td>' + esc(r.status) + (r.overdue ? ' <span class="cc-badge expired">متأخرة</span>' : '') + '</td><td>' + esc(r.staff) + '</td><td>' + esc(r.invoice || 'من البطاقة') + '</td><td>' + esc(r.user) + '</td><td>' + esc(r.confirmedBy) + '</td><td>' + esc(r.confirmedAt) + '</td></tr>').join('')
           : '<tr><td colspan="11" style="text-align:center;color:#999;padding:18px;">مفيش بطاقات</td></tr>')
-        + '</tbody><tfoot><tr><td colspan="11">' + rows.length + ' جلسة · ' + groups.length + ' بطاقة · مستنية ' + rows.filter(r => r.rawStatus === 'Pending').length + ' · اتأكدت ' + rows.filter(r => r.rawStatus === 'Confirmed').length + '</td></tr></tfoot></table></div>';
+        + '</tbody><tfoot><tr><td colspan="11">' + rows.length + ' جلسة · ' + groups.length + ' بطاقة · مستنية ' + rows.filter(r => r.rawStatus === 'Pending').length + ' · اتأكدت ' + rows.filter(r => r.rawStatus === 'Confirmed').length + (rows.some(r => r.rawStatus === 'Override') ? ' · تجاوز ' + rows.filter(r => r.rawStatus === 'Override').length : '') + '</td></tr></tfoot></table></div>';
     }
     function ccRenderToday() {
       const d = CC.dayData, rng = !!d.to, isToday = !rng && d.day === d.today;
       if (!CC.dayView) { try { CC.dayView = localStorage.getItem('yuni_cc_dayview') || 'cards'; } catch (_) { CC.dayView = 'cards'; } }
       const when = rng ? 'من ' + ccDate(d.day) + ' لـ ' + ccDate(d.to) : (isToday ? 'النهارده' : 'يوم ' + ccDate(d.day));
       const groups = ccDayGroups();
-      const pend = groups.filter(g => g.items.some(i => i.status === 'Pending'));
-      const done = groups.filter(g => !g.items.some(i => i.status === 'Pending'));
+      const isOpen = i => i.status === 'Pending' || i.status === 'Approval';
+      const pend = groups.filter(g => g.items.some(isOpen));
+      const done = groups.filter(g => !g.items.some(isOpen));
       const nPend = pend.reduce((s, g) => s + g.items.filter(i => i.status === 'Pending').length, 0);
+      const nAppr = groups.reduce((s, g) => s + g.items.filter(i => i.status === 'Approval').length, 0);
       const nDone = groups.reduce((s, g) => s + g.items.filter(i => i.status === 'Confirmed').length, 0);
       let html = '<div class="cc-daybar"><div class="cc-chips">' + ccSections().map(s => '<button type="button" class="cc-chip' + (CC.daySection === s[0] ? ' on' : '') + '" data-s="' + esc(s[0]) + '" onclick="ccSetDaySection(this.dataset.s)">' + s[1] + '</button>').join('') + '</div>'
         + '<div class="cc-daypick"><span class="cc-sub">من</span><input type="date" id="ccDayInput" value="' + esc(d.day) + '" onchange="ccDayDirty()" onkeydown="if(event.key===\'Enter\')ccApplyDays()">'
@@ -14607,7 +14616,7 @@ loadData(true);
       // المستنية من أيام برا الفترة: بتظهر بس لو طلبتها
       if (d.backlog) html += '<div class="wr-note" style="margin:6px 0 10px;"><i class="fas fa-history"></i> ظاهر معاها المستنية تأكيد من أيام تانية — <a href="#" onclick="ccSetBacklog(false); return false;">اعرض ' + when + ' بس</a></div>';
       else if (d.otherPending) html += '<div class="wr-note" style="margin:6px 0 10px;color:#B06000;"><i class="fas fa-exclamation-circle"></i> فيه ' + d.otherPending + ' جلسة مستنية تأكيد من أيام تانية — <a href="#" onclick="ccSetBacklog(true); return false;">اعرضهم</a></div>';
-      html += '<div class="cc-stats"><div class="st warn"><b>' + nPend + '</b><span>مستنية تأكيد' + (rng ? ' في الفترة' : '') + '</span></div><div class="st"><b>' + nDone + '</b><span>اتأكدت ' + (rng ? 'في الفترة' : isToday ? 'النهارده' : ccDate(d.day)) + '</span></div>'
+      html += '<div class="cc-stats">' + (nAppr ? '<div class="st warn" style="border-color:#E8B4AE;background:#FDF1EF;cursor:pointer;" onclick="ccSetDaySt(\'Approval\')" title="اعرضهم بس"><b style="color:#B3261E;">' + nAppr + '</b><span>مستنية موافقة المدير (تجاوز)</span></div>' : '') + '<div class="st warn"><b>' + nPend + '</b><span>مستنية تأكيد' + (rng ? ' في الفترة' : '') + '</span></div><div class="st"><b>' + nDone + '</b><span>اتأكدت ' + (rng ? 'في الفترة' : isToday ? 'النهارده' : ccDate(d.day)) + '</span></div>'
         + (rng ? '<div class="st"><b>' + groups.length + '</b><span>بطاقة</span></div>' : '') + '</div>';
       if (CC.dayView === 'table') { document.getElementById('ccBody').innerHTML = html + ccDayTable(groups); return; }
       html += '<div class="cc-h"><span><i class="fas fa-hourglass-half"></i> مستنية تأكيد</span></div>';
@@ -14617,9 +14626,9 @@ loadData(true);
       document.getElementById('ccBody').innerHTML = html;
     }
     function ccGroupHtml(g) {
-      const pending = g.items.filter(i => i.status === 'Pending').length;
-      const badge = pending ? (g.overdue ? '<span class="cc-badge expired">متأخرة</span>' : '<span class="cc-badge warn">مستنية (' + pending + ')</span>') : '<span class="cc-badge">اتأكدت</span>';
-      const icon = st => st === 'Pending' ? '<i class="fas fa-hourglass-half" style="color:#C5A059;"></i>' : st === 'Skipped' ? '<i class="fas fa-minus-circle" style="color:#9A937D;"></i>' : '<i class="fas fa-check-circle" style="color:var(--primary-green);"></i>';
+      const pending = g.items.filter(i => i.status === 'Pending' || i.status === 'Approval').length, appr = g.items.filter(i => i.status === 'Approval').length;
+      const badge = appr ? '<span class="cc-badge expired"><i class="fas fa-user-shield"></i> موافقة المدير</span>' : pending ? (g.overdue ? '<span class="cc-badge expired">متأخرة</span>' : '<span class="cc-badge warn">مستنية (' + pending + ')</span>') : '<span class="cc-badge">اتأكدت</span>';
+      const icon = st => st === 'Approval' ? '<i class="fas fa-user-shield" style="color:#B3261E;"></i>' : st === 'Pending' ? '<i class="fas fa-hourglass-half" style="color:#C5A059;"></i>' : st === 'Skipped' ? '<i class="fas fa-minus-circle" style="color:#9A937D;"></i>' : '<i class="fas fa-check-circle" style="color:var(--primary-green);"></i>';
       const lines = g.items.map(i => '<div class="ln">' + icon(i.status) + ' <span>' + esc(i.service) + '</span>'
         + (i.status === 'Skipped' ? ' <span class="cc-sub">' + (i.pkg ? 'مفيش جلسة' : 'اتحولت رصيد') + '</span>' : (i.qty !== '' ? ' <span class="cc-sub">' + ccVisitQty(i) + '</span>' : '')) + '</div>').join('');
       const users = [...new Set(g.items.map(i => i.user).filter(Boolean))].join('، ');
@@ -14653,7 +14662,9 @@ loadData(true);
       ccDay.multi = canAdd && pend.length > 1;   // أكتر من جلسة مستنية: كل جلسة ليها "تأكيد" تقدر تشيله وتسيبها مستنية
       document.getElementById('ccDayTitle').innerHTML = '<i class="fas fa-id-card" style="color:var(--gold-accent);"></i> بطاقة ' + esc(ccDay.client) + ' — ' + ccDate(ccDay.date);
       document.getElementById('ccDayBody').innerHTML = items.map(v => ccDayItemHtml(v, me)).join('');
-      document.getElementById('ccdNote').innerHTML = pend.length && !canAdd ? '<i class="fas fa-lock"></i> التأكيد محتاج صلاحية "إضافة" على تاب "اليوم" في بطاقات العملاء.'
+      const nApr = items.filter(i => i.status === 'Approval').length;
+      document.getElementById('ccdNote').innerHTML = nApr && !pend.length ? (CC.isManager ? '<i class="fas fa-user-shield"></i> فيه جلسة فيها تجاوز مستنية موافقتك — اضغط "موافقة" أو "رفض" (ولو عدّلت وحفظت بتتأكد على طول).' : '<i class="fas fa-user-shield"></i> الجلسة فيها تجاوز ومستنية موافقة المدير.')
+        : pend.length && !canAdd ? '<i class="fas fa-lock"></i> التأكيد محتاج صلاحية "إضافة" على تاب "اليوم" في بطاقات العملاء.'
         : pend.length > 1 ? '<i class="fas fa-info-circle"></i> كمّل البيانات واضغط تأكيد. عايز تأكد جلسة وتسيب التانية؟ شيل علامة "تأكيد" من اللي هتفضل مستنية.'
         : pend.length ? '<i class="fas fa-info-circle"></i> كمّل البيانات واضغط تأكيد — بعدها بتنزل في سجل المتابعة وبتتخصم من الرصيد.'
         : done.length && canEd ? '<i class="fas fa-pen"></i> الجلسات دي اتأكدت — تقدر تعدّل بياناتها واضغط "حفظ التعديل".'
@@ -14674,7 +14685,10 @@ loadData(true);
       const canEd = v.source !== 'Transfer' && (pending ? canSub('ClientCards', 'Today', 'add') : canSub('ClientCards', 'Today', 'edit'));
       const canDel = v.source !== 'Transfer' && canSub('ClientCards', 'Today', 'delete');
       const avail = p && p.total !== '' ? cashRoundJs(p.remaining + (!skipped && v.qty !== '' ? Number(v.qty) : 0)) : '';
-      const st = pending ? '<span class="cc-badge warn">مستنية تأكيد</span>' : v.status === 'Skipped' ? '<span class="cc-badge done">' + (v.pkg ? 'مفيش جلسة' : 'اتحولت رصيد') + '</span>' : '<span class="cc-badge">اتأكدت</span>';
+      const appr = v.status === 'Approval';
+      const st = appr ? '<span class="cc-badge expired"><i class="fas fa-user-shield"></i> مستنية موافقة المدير</span>'
+          + (CC.isManager ? '<button type="button" class="cc-chip" onclick="ccApprove(\'' + esc(v.id) + '\', true)"><i class="fas fa-check"></i> موافقة</button><button type="button" class="cc-chip" onclick="ccApprove(\'' + esc(v.id) + '\', false)"><i class="fas fa-times"></i> رفض</button>' : '')
+        : pending ? '<span class="cc-badge warn">مستنية تأكيد</span>' : v.status === 'Skipped' ? '<span class="cc-badge done">' + (v.pkg ? 'مفيش جلسة' : 'اتحولت رصيد') + '</span>' : '<span class="cc-badge">اتأكدت</span>';
       let h = '<div class="dc-item ' + (pending ? 'pend' : 'ok') + '" data-id="' + esc(v.id) + '" data-avail="' + avail + '" data-unit="' + esc(p ? p.unit : '') + '">'
         + '<div class="dc-top"><div><div class="cc-svc">' + esc(v.service) + '</div><div class="cc-sub">' + esc(ccSecName(v.speciality)) + ' · ' + (v.source === 'Sale' ? 'فاتورة ' + esc(v.invoice) : 'من البطاقة') + ' · سجّلها ' + esc(v.user || '—') + '</div></div>'
         + '<div class="dc-acts">' + (pending && canEd && ccDay.multi ? '<label class="dc-pick" title="شيل العلامة عشان الجلسة دي تفضل مستنية"><input type="checkbox" class="dc-pickc" checked onchange="ccDayPick(this)"> تأكيد</label>' : st) + (canDel ? '<button type="button" class="dc-del" title="حذف الجلسة" onclick="ccDayDelete(\'' + esc(v.id) + '\')"><i class="fas fa-trash"></i></button>' : '') + '</div></div>';
@@ -14729,7 +14743,7 @@ loadData(true);
       const skip = el.querySelector('.dc-skip') && el.querySelector('.dc-skip').checked;
       const qty = q ? Number(q.value) : 0;
       let msg = '';
-      if (q && !skip && q.value.trim() !== '' && avail !== '' && qty > Number(avail)) msg = 'الكمية أكبر من المتاح (' + ccNum(avail) + ' ' + el.dataset.unit + ')' + (CC.canOverride ? ' — هتتسجل كتجاوز' : ' — التجاوز محتاج صلاحية "تعديل"');
+      if (q && !skip && q.value.trim() !== '' && avail !== '' && qty > Number(avail)) msg = 'الكمية أكبر من المتاح (' + ccNum(avail) + ' ' + el.dataset.unit + ')' + (CC.isManager ? ' — هتتسجل كتجاوز' : ' — هتتبعت للمدير يوافق على التجاوز');
       warn.textContent = msg;
       if (msg && CC.canOverride) document.getElementById('ccdOverride').style.display = 'block';
     }
@@ -14790,6 +14804,19 @@ loadData(true);
           document.getElementById('ccdReason').focus();
         } else showErr('ccdError', m);
       } finally { btn.disabled = false; btn.innerHTML = orig; }
+    }
+    // موافقة / رفض المدير على جلسة فيها تجاوز
+    async function ccApprove(id, ok, from) {
+      let note = '';
+      if (ok) { if (!confirm('موافقة على التجاوز؟ الجلسة هتتأكد بالكمية دي.')) return; }
+      else { note = prompt('سبب الرفض (اختياري) — الجلسة هترجع مستنية تأكيد والكمية هتتمسح:', ''); if (note === null) return; }
+      const view = from === 'card' ? 'card' : (ccDay && ccDay.from === 'card' ? 'card' : 'today');
+      try {
+        const res = await svPost({ action: 'ccApprove', ids: [id], decision: ok ? 'approve' : 'reject', note: note || '', view, day: CC.day || '', to: CC.dayTo || '' });
+        if (document.getElementById('ccDayModal').classList.contains('active')) closeModal('ccDayModal');
+        if (view === 'today') ccSetToday(res); else ccSetCard(res);
+        toast(res.message || 'تم');
+      } catch (e) { toast(e.message || 'تعذر الحفظ', true); }
     }
     function ccDayPick(cb) {
       const el = cb.closest('.dc-item');
