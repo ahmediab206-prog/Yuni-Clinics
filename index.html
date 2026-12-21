@@ -5117,7 +5117,8 @@ loadData(true);
         <div class="field"><label>اسم الباكدج *</label><input type="text" id="bdName" placeholder="مثال: عرض الصيف — ليزر + بوتوكس" autocomplete="off"><div class="hint" id="bdNameHint">بيظهر كصنف في الفاتورة، ولما يتختار بينزل تحته كل صنف بكميته وسعره.</div></div>
         <div class="two">
           <div class="field"><label>التخصص *</label><select id="bdSpec"></select><div class="hint">الزرار اللي الباكدج يظهر تحته في الفاتورة.</div></div>
-          <div class="field"><label>تصنيف المبيعات *</label><select id="bdSalesCat" onchange="salesCatChanged('bdSalesCat')"></select>
+          <div class="field"><label>التصنيف (مكان ظهوره) *</label><select id="bdSalesCat" onchange="salesCatChanged('bdSalesCat')"></select>
+            <div class="hint">بيحدد الباكدج يظهر فين بس — كل صنف جوه الباكدج بيتسجل في المبيعات بتخصصه وتصنيفه هو.</div>
             <input type="text" id="bdSalesCatNew" placeholder="اكتب اسم التصنيف الجديد (مثلاً: عروض)" style="display:none; margin-top:6px;"></div>
         </div>
         <div class="field"><label>المجلد (مكانه في موقع العملاء)</label><select id="bdFolder"></select></div>
