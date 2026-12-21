@@ -1076,6 +1076,13 @@
     .svx .cc-searchrow > .btn { height: 49px; }
     .svx .cc-daybar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
     .svx .cc-daypick { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .svx .dc-mats { border: 1.5px dashed var(--border-color); border-radius: 10px; padding: 8px 10px; margin: 8px 0; background: #FCFBF7; }
+    .svx .dc-mats-h { font-weight: 800; color: var(--primary-green); font-size: 13px; margin-bottom: 6px; }
+    .svx .dc-mats-g { display: flex; flex-wrap: wrap; gap: 8px 14px; }
+    .svx .dc-mat-f { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #4A4F3E; }
+    .svx .dc-mat-f input { width: 90px; padding: 6px 8px; border-radius: 8px; border: 1.5px solid var(--border-color); font-family: inherit; }
+    .svx .dc-mat-f input.chg { border-color: var(--gold-accent); background: #FFF8E6; }
+    .svx .dc-mat-f em { font-style: normal; color: #888; font-size: 12px; }
     .svx .cc-dayfilter { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin: 0 0 12px; }
     .svx .cc-dayq { position: relative; flex: 1 1 280px; max-width: 460px; }
     .svx .cc-dayq i { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: #9A937D; font-size: 13px; pointer-events: none; }
@@ -14340,7 +14347,7 @@ loadData(true);
     function ccSetCard(res) {
       CC.card = res; CC.client = res.client.name;
       if (res.services && res.services.length) CC.services = res.services;
-      CC.isManager = !!res.isManager; CC.canOverride = !!res.canOverride; if (res.today) CC.today = res.today;
+      CC.isManager = !!res.isManager; CC.canOverride = !!res.canOverride; if (res.today) CC.today = res.today; if (res.recipes) CC.recipes = res.recipes;
       document.getElementById('ccSearch').value = res.client.name;
       ccRenderCard();
     }
@@ -14860,7 +14867,7 @@ loadData(true);
     function ccSetToday(res) {
       CC.dayData = res; CC.overview = res;
       if (res.services && res.services.length) CC.services = res.services;
-      CC.isManager = !!res.isManager; CC.canOverride = !!res.canOverride; if (res.today) CC.today = res.today;
+      CC.isManager = !!res.isManager; CC.canOverride = !!res.canOverride; if (res.today) CC.today = res.today; if (res.recipes) CC.recipes = res.recipes;
       CC.day = res.day; CC.dayTo = res.to || '';
       if (CC.view === 'today') ccRenderToday();
     }
@@ -15086,6 +15093,7 @@ loadData(true);
           + '<div class="field"><label>الدكتور / الأخصائية</label><input type="text" class="dc-staff" list="ccStaffList" value="' + esc(v.staff) + '" data-spec="' + esc(v.speciality || (p && p.speciality) || ccSpecOfService(v.service)) + '" onfocus="ccSetStaffList(this.dataset.spec)"></div>'
           + '<div class="field"><label>المتابعة الجاية</label><input type="date" class="dc-next" value="' + esc(v.next) + '"></div></div>'
           + '<div class="field"><label>الملاحظات</label><textarea class="dc-notes" rows="3" placeholder="المنطقة، إعدادات الجهاز، نوع البشرة، الحقن المستخدم، رد فعل البشرة...">' + esc(v.notes) + '</textarea></div>'
+          + (skipped ? '' : ccMatsHtml(v))
           + (pending && p && !instant ? '<label class="check-row dc-skipw"><input type="checkbox" class="dc-skip" onchange="ccDaySkip(this)"> مفيش جلسة النهارده (العميل اشترى الرصيد بس)</label>' : '')
           + (pending && !p && v.source === 'Sale' ? '<label class="check-row dc-skipw"><input type="checkbox" class="dc-skip" onchange="ccDaySkip(this)"> متعملتش النهارده — تفضل رصيد للعميل يستخدمها بعدين</label>' : '')
           + '<div class="dc-warn"></div>'
@@ -15097,11 +15105,43 @@ loadData(true);
           + (v.notes ? '<div><b>الملاحظات:</b> ' + ccText(v.notes) + '</div>' : '')
           + (v.next ? '<div><b>المتابعة الجاية:</b> ' + ccDate(v.next) + '</div>' : '')
           + (v.override ? '<div class="cc-ovr"><i class="fas fa-exclamation-triangle"></i> ' + (/^تجاوز/.test(v.override) ? '' : 'تجاوز: ') + esc(v.override) + '</div>' : '')
+          + (v.mats && Object.keys(v.mats).length ? '<div><b>المواد المستخدمة:</b> ' + Object.keys(v.mats).map(id => { const r = ccRecipeOf(v), l = r && r.lines.find(x => x.id === id); return esc(l ? l.name : id) + ' ' + ccNum(v.mats[id]) + ' ' + esc(l ? l.unit : ''); }).join('، ') + '</div>' : '')
           + (v.confirmedBy ? '<div class="cc-sub"><i class="fas fa-check"></i> أكدها ' + esc(v.confirmedBy) + ' — ' + esc(v.confirmedAt) + '</div>' : '') + '</div>';
       }
       return h + '</div>';
     }
     function cashRoundJs(n) { return Math.round(Number(n) * 100) / 100; }
+    // ── المواد اللي الجلسة بتستهلكها (من مكونات الصنف في المخزون) — بتتكتب لوحدها، ولو الجلسة خدت أكتر أو أقل تتعدل هنا
+    function ccRecipeOf(v) {
+      const R = CC.recipes || {};
+      return (v.serviceId && R[v.serviceId]) || R['N:' + String(v.service || '').toLowerCase().replace(/,/g, '').replace(/\s+/g, ' ').trim()] || null;
+    }
+    function ccMatsHtml(v) {
+      const r = ccRecipeOf(v);
+      if (!r || !r.lines.length) return '';
+      const act = v.mats || {}, has = Object.keys(act).length > 0;
+      const q = r.basis === 'Unit' ? (Number(v.qty) || 1) : 1;
+      return '<div class="dc-mats" data-basis="' + r.basis + '"><div class="dc-mats-h"><i class="fas fa-flask"></i> المواد المستخدمة <span class="cc-sub">(بتتخصم من المخزون لما الجلسة تتأكد — ' + (r.basis === 'Unit' ? 'محسوبة على الكمية' : 'لكل جلسة') + '، ولو استخدمت كمية تانية عدّلها)</span></div><div class="dc-mats-g">'
+        + r.lines.map(l => {
+          const def = Math.round(l.qty * q * 1000) / 1000, val = act[l.id] !== undefined ? act[l.id] : def;
+          return '<label class="dc-mat-f"><span>' + esc(l.name) + '</span><input type="number" step="any" min="0" class="dc-mat" data-id="' + esc(l.id) + '" data-def="' + l.qty + '" value="' + val + '"' + (act[l.id] !== undefined ? ' data-touched="1"' : '') + ' oninput="this.dataset.touched=1;ccMatMark(this)"><em>' + esc(l.unit) + '</em></label>';
+        }).join('') + '</div></div>';
+    }
+    function ccMatMark(inp) {
+      const el = inp.closest('.dc-item'), box = el.querySelector('.dc-mats');
+      const q = ccMatQty(el);
+      inp.classList.toggle('chg', Math.abs((Number(inp.value) || 0) - Number(inp.dataset.def) * q) > 0.0001);
+    }
+    function ccMatQty(el) {
+      const box = el.querySelector('.dc-mats'), qEl = el.querySelector('.dc-qty');
+      return box && box.dataset.basis === 'Unit' ? (Number(qEl && qEl.value) || 1) : 1;
+    }
+    // الكمية اتغيرت → المواد اللي متعدلتش بإيد بتتحسب من جديد
+    function ccMatsSync(el) {
+      if (!el || !el.querySelector('.dc-mats')) return;
+      const q = ccMatQty(el);
+      el.querySelectorAll('.dc-mat').forEach(i => { if (!i.dataset.touched) i.value = Math.round(Number(i.dataset.def) * q * 1000) / 1000; ccMatMark(i); });
+    }
     // الإجمالي = مجموع نبضات الأجهزة (ولو مفيش جهاز اتكتب بيرجع للكمية اللي كانت متسجلة)
     function ccDayDevSum(input) {
       const el = input.closest('.dc-item'), tot = el.querySelector('.dc-total');
@@ -15118,6 +15158,7 @@ loadData(true);
     }
     function ccDayCheck(input) {
       const el = input.closest('.dc-item'), warn = el.querySelector('.dc-warn');
+      ccMatsSync(el);
       if (!warn) return;
       const q = el.querySelector('.dc-qty'), avail = el.dataset.avail;
       const skip = el.querySelector('.dc-skip') && el.querySelector('.dc-skip').checked;
@@ -15140,11 +15181,21 @@ loadData(true);
           staff: f('.dc-staff').value.trim(), notes: f('.dc-notes').value, next: f('.dc-next').value,
           skip: !!(f('.dc-skip') && f('.dc-skip').checked), override: reason, _svc: v.service, _pkg: !!v.pkg, _done: v.status !== 'Pending',
           hold: !!(f('.dc-pickc') && !f('.dc-pickc').checked) };
+        // المواد: بتتبعت بس لو حد عدّلها (أو كانت متعدلة قبل كده) — غير كده بتتحسب من المكونات
+        const matEls = [...el.querySelectorAll('.dc-mat')];
+        const vm = v.mats || {}, hadMats = Object.keys(vm).length > 0;
+        if (matEls.length && (hadMats || matEls.some(i => i.dataset.touched))) {
+          const q = ccMatQty(el);
+          const changed = matEls.some(i => Math.abs((Number(i.value) || 0) - Number(i.dataset.def) * q) > 0.0001);
+          it.mats = changed ? matEls.map(i => ({ id: i.dataset.id, qty: Number(i.value) || 0 })) : [];
+        }
         // الجلسات المتأكدة: بتتبعت بس لو اتغيرت
         if (it._done) {
           const same = (a, b) => String(a == null ? '' : a).trim() === String(b == null ? '' : b).trim();
           const devSame = !devices || CC_DEVICES.every(dv => same(devices[dv], v.devices && v.devices[dv] !== undefined ? v.devices[dv] : ''));
-          if (same(it.date, v.date) && same(it.type, v.type) && (v.status === 'Skipped' || same(it.qty, v.qty)) && devSame && same(it.staff, v.staff) && same(it.notes, v.notes) && same(it.next, v.next)) return;
+          const vm2 = v.mats || {};
+          const matSame = it.mats === undefined || (it.mats.length === Object.keys(vm2).length && it.mats.every(m => Math.abs(m.qty - (vm2[m.id] === undefined ? NaN : vm2[m.id])) < 0.0001));
+          if (same(it.date, v.date) && same(it.type, v.type) && (v.status === 'Skipped' || same(it.qty, v.qty)) && devSame && same(it.staff, v.staff) && same(it.notes, v.notes) && same(it.next, v.next) && matSame) return;
         }
         out.push(it);
       });
