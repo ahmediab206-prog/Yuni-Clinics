@@ -420,6 +420,25 @@
   .pu-card-debt .cash-method-icon { background: #FDECEA; color: #C5221F; }
   .pu-sub-h { color: var(--primary-green); font-size: 16px; margin: 22px 0 10px; display: flex; align-items: center; gap: 8px; }
   .modal-card-generic.pu-wide { max-width: 900px; max-height: 92vh; overflow: auto; }
+  .pu-sel { padding: 8px 12px; border-radius: 9px; border: 1.5px solid var(--border-color); background: #FAF8F5; font-family: inherit; font-size: 13.5px; color: var(--primary-green); font-weight: 700; width: auto; }
+  .pu-dues { background: #FFF; border: 1.5px dashed var(--gold-accent); border-radius: 12px; padding: 12px 14px; margin: 0 0 14px; }
+  .pu-dues .lbl, .pu-units .lbl { font-weight: 800; color: var(--primary-green); margin-bottom: 8px; font-size: 14px; }
+  .pu-dues-split { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 8px; font-size: 13px; }
+  .pu-dues-split input[type=number] { width: 70px; padding: 7px 8px; } .pu-dues-split input[type=date], .pu-dues-split select { width: auto; padding: 7px 8px; }
+  .pu-units { border: 1.5px solid var(--border-color); border-radius: 12px; padding: 10px 12px; background: #FAF8F5; }
+  .pi-urow { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; font-size: 13px; }
+  .pi-urow .pi-uname { flex: 2; min-width: 0; } .pi-urow .pi-uf { width: 90px; flex: 0 0 90px; } .pi-urow .pi-ub { color: #777; min-width: 40px; }
+  .pu-lines .pf-unitsel, .pu-lines .pr-unit { min-width: 110px; }
+  .pu-ana { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 14px; }
+  .pu-ana-box { border: 1.5px solid var(--border-color); border-radius: 12px; padding: 12px 14px; background: #FFF; }
+  .pu-ana-box h4 { margin: 0 0 8px; color: var(--primary-green); font-size: 14px; display: flex; gap: 7px; align-items: center; }
+  .pu-ana-box table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  .pu-ana-box td { padding: 5px 4px; border-bottom: 1px solid #F0ECE3; white-space: nowrap; }
+  .pu-ana-box td:first-child { white-space: normal; font-weight: 700; }
+  .pu-bar { width: 70px; height: 7px; background: #EEE9DD; border-radius: 4px; overflow: hidden; } .pu-bar span { display: block; height: 100%; background: var(--gold-accent); }
+  #puDueTable tr.pu-low td { background: #FDF1EF; }
+  #puMovTable td, #puRecTable td, #puDueTable td { vertical-align: middle; }
+  #puMovTable tfoot td, #puDueTable tfoot td { font-weight: 800; background: #EEF4F0; }
   #pagePurchases .balance-tabs { overflow-x: auto; }
   #pagePurchases .bal-tab-btn { white-space: nowrap; }
   @media (max-width: 640px) { #pagePurchases .bal-tab-btn { padding: 10px 12px; font-size: 14px; } .pu-form { padding: 12px; } }
@@ -3446,7 +3465,10 @@ loadData(true);
         <div class="balance-tabs" id="puTabs">
           <button class="bal-tab-btn active" id="puTabBtnInv" onclick="puTab('Inv')"><i class="fas fa-file-invoice"></i> فواتير المشتريات</button>
           <button class="bal-tab-btn" id="puTabBtnStk" onclick="puTab('Stk')"><i class="fas fa-boxes"></i> المخزون</button>
+          <button class="bal-tab-btn" id="puTabBtnMov" onclick="puTab('Mov')"><i class="fas fa-exchange-alt"></i> حركة المخزون</button>
+          <button class="bal-tab-btn" id="puTabBtnRec" onclick="puTab('Rec')"><i class="fas fa-layer-group"></i> مكونات الأصناف</button>
           <button class="bal-tab-btn" id="puTabBtnSup" onclick="puTab('Sup')"><i class="fas fa-people-carry"></i> الموردين</button>
+          <button class="bal-tab-btn" id="puTabBtnDue" onclick="puTab('Due')"><i class="fas fa-calendar-alt"></i> الاستحقاقات</button>
         </div>
         <div class="cash-filter-bar" id="puPeriodBar">
           <div class="cash-filter-field"><label for="puFrom">من</label><input type="date" id="puFrom" onchange="puLoad()"></div>
@@ -3482,13 +3504,13 @@ loadData(true);
               </div>
               <div class="table-container pu-lines-wrap">
                 <table class="pu-lines">
-                  <thead><tr><th style="min-width:220px;">الصنف</th><th>الكمية</th><th>الوحدة</th><th>سعر الوحدة</th><th>الإجمالي</th><th></th></tr></thead>
+                  <thead><tr><th style="min-width:220px;">المادة</th><th>الكمية</th><th style="min-width:130px;">الوحدة</th><th>سعر الوحدة</th><th>الإجمالي</th><th></th></tr></thead>
                   <tbody id="pfLines"></tbody>
                 </table>
               </div>
               <div class="pu-line-acts">
                 <button type="button" class="pu-btn-light" onclick="pfAddLine()"><i class="fas fa-plus"></i> سطر جديد</button>
-                <button type="button" class="pu-btn-light pu-add-item" onclick="puItemModal(null, true)"><i class="fas fa-box"></i> صنف مخزون جديد</button>
+                <button type="button" class="pu-btn-light pu-add-item" onclick="puItemModal(null, true)"><i class="fas fa-box"></i> مادة جديدة</button>
               </div>
               <div class="pu-pay">
                 <div class="payment-field"><label>الإجمالي قبل الخصم</label><div class="pu-val" id="pfGross">0.00</div></div>
@@ -3502,7 +3524,18 @@ loadData(true);
                   <select id="pfFrom"><option value="me">عهدتي</option><option value="safe">الخزنة</option></select></div>
                 <div class="payment-field"><label>الباقي على حساب المورد (آجل)</label><div class="pu-val debt" id="pfCredit">0.00</div></div>
               </div>
-              <label class="pu-check" id="pfCostWrap"><input type="checkbox" id="pfCost" checked> تحديث "التكلفة" في الأصناف المربوطة بالمبيعات بسعر الشراء ده (بعد الخصم)</label>
+              <div class="pu-dues" id="pdBox" style="display:none;">
+                <div class="lbl"><i class="fas fa-calendar-alt"></i> تقسيط الآجل على دفعات (اختياري)</div>
+                <div class="pu-dues-split">
+                  <span>قسّمه على</span><input type="number" id="pdN" min="1" max="36" value="3"><span>دفعات</span>
+                  <select id="pdEvery"><option value="month">كل شهر</option><option value="2week">كل أسبوعين</option><option value="week">كل أسبوع</option></select>
+                  <span>من</span><input type="date" id="pdStart">
+                  <button type="button" class="pu-btn-light" onclick="pdSplit()"><i class="fas fa-magic"></i> قسّم</button>
+                  <button type="button" class="pu-btn-light" onclick="pdAddRow()"><i class="fas fa-plus"></i> دفعة</button>
+                </div>
+                <div class="table-container"><table class="pu-lines"><thead><tr><th>تاريخ الاستحقاق</th><th>المبلغ</th><th>ملاحظات</th><th></th></tr></thead><tbody id="pdRows"></tbody></table></div>
+                <div class="pu-at" id="pdSum" style="margin-top:6px; font-size:12.5px;"></div>
+              </div>
               <div class="modal-error-msg" id="pfError"></div>
               <div class="modal-actions-row">
                 <button class="submit-btn" id="pfSave" onclick="pfSave()"><i class="fas fa-save"></i> حفظ الفاتورة</button>
@@ -3519,20 +3552,48 @@ loadData(true);
         <!-- المخزون -->
         <div class="bal-tab-content" id="puTabStk">
           <div class="pu-toolbar">
-            <button type="button" class="pu-btn" id="puNewItemBtn" onclick="puItemModal(null)"><i class="fas fa-plus"></i> صنف جديد</button>
+            <button type="button" class="pu-btn" id="puNewItemBtn" onclick="puItemModal(null)"><i class="fas fa-plus"></i> مادة جديدة</button>
             <div class="cash-period-toggle">
               <button type="button" class="period-btn active" data-t="" onclick="puStkType('')">الكل</button>
+              <button type="button" class="period-btn" data-t="Material" onclick="puStkType('Material')">مواد خام</button>
               <button type="button" class="period-btn" data-t="Product" onclick="puStkType('Product')">منتجات</button>
-              <button type="button" class="period-btn" data-t="Material" onclick="puStkType('Material')">خامات</button>
             </div>
+            <select id="puStkCat" class="pu-sel" onchange="puRender()" aria-label="التصنيف"><option value="">كل التصنيفات</option></select>
             <label class="pu-check"><input type="checkbox" id="puLowOnly" onchange="puRender()"> تحت حد الطلب بس</label>
             <label class="pu-check"><input type="checkbox" id="puShowOff" onchange="puRender()"> اعرض الموقوف</label>
           </div>
-          <div class="wr-note">الرصيد = أول المدة + المشتريات + التسويات − المنصرف − المبيعات. المنتجات المربوطة بصنف في المبيعات بتتخصم لوحدها مع كل فاتورة بيع (من تاريخ البداية)، والخامات بتتصرف من زرار "صرف".</div>
+          <div class="wr-note">الرصيد = أول المدة + المشتريات + التسويات − صرف الجلسات − الصرف اليدوي. الجلسات اللي صنفها ليه مكونات (تاب "مكونات الأصناف") بتتخصم لوحدها أول ما تتأكد في بطاقات العملاء. "يكفي" = الرصيد ÷ متوسط الاستهلاك اليومي آخر 30 يوم. أعمدة الفترة حسب التاريخ اللي فوق.</div>
           <div class="cash-summary-grid" id="puStkCards"></div>
           <div class="table-container"><table id="puStkTable" class="cx-sort">
-            <thead><tr><th data-k="id">الكود</th><th data-k="name">الصنف</th><th data-k="type">النوع</th><th>الوحدة</th><th data-k="opening">أول المدة</th><th data-k="purchased">مشتريات</th><th data-k="sold">مبيعات</th><th data-k="issued">منصرف</th><th data-k="adj">تسويات</th><th data-k="qty">الرصيد</th><th data-k="avgCost">متوسط التكلفة</th><th data-k="value">القيمة</th><th>إجراءات</th></tr></thead>
+            <thead><tr><th data-k="code">الكود</th><th data-k="name">المادة</th><th data-k="category">التصنيف</th><th data-k="type">النوع</th><th>الوحدة</th><th data-k="qty">الرصيد</th><th data-k="minQty">حد الطلب</th><th data-k="avgCost">متوسط التكلفة</th><th data-k="value">القيمة</th><th data-k="pPurchased">مشتريات الفترة</th><th data-k="pConsumed">صرف الجلسات</th><th data-k="pOut">صرف يدوي / تسوية</th><th data-k="cover">يكفي</th><th>إجراءات</th></tr></thead>
             <tbody id="puStkBody"></tbody><tfoot id="puStkFoot"></tfoot></table></div>
+          <h3 class="pu-sub-h"><i class="fas fa-chart-pie"></i> تحليل المخزون</h3>
+          <div class="pu-ana" id="puStkAna"></div>
+        </div>
+
+        <!-- حركة المخزون -->
+        <div class="bal-tab-content" id="puTabMov">
+          <div class="pu-toolbar">
+            <select id="puMovType" class="pu-sel" onchange="puRender()" aria-label="نوع الحركة">
+              <option value="">كل الحركات</option><option value="Purchase">مشتريات</option><option value="Card">صرف جلسات (من البطاقات)</option><option value="Issue">صرف يدوي</option><option value="Adjust">تسويات</option><option value="Opening">أول المدة</option>
+            </select>
+            <select id="puMovItem" class="pu-sel" onchange="puRender()" aria-label="المادة"><option value="">كل المواد</option></select>
+          </div>
+          <div class="cash-summary-grid" id="puMovCards"></div>
+          <div class="table-container"><table id="puMovTable" class="cx-sort">
+            <thead><tr><th data-k="date">التاريخ</th><th data-k="item">المادة</th><th data-k="type">الحركة</th><th data-k="qin">داخل</th><th data-k="qout">خارج</th><th>الوحدة</th><th data-k="cost">القيمة</th><th>المرجع</th><th data-k="client">العميل / الصنف</th><th>البيان</th><th data-k="user">المستخدم</th><th></th></tr></thead>
+            <tbody id="puMovBody"></tbody><tfoot id="puMovFoot"></tfoot></table></div>
+        </div>
+
+        <!-- مكونات الأصناف -->
+        <div class="bal-tab-content" id="puTabRec">
+          <div class="pu-toolbar">
+            <button type="button" class="pu-btn" id="puNewRecBtn" onclick="puRecModal('')"><i class="fas fa-plus"></i> مكونات لصنف</button>
+          </div>
+          <div class="wr-note">حدد المواد اللي كل صنف من المبيعات بيستهلكها. لما جلسة الصنف تتأكد في بطاقات العملاء المواد بتتخصم من المخزون لوحدها — لكل جلسة، أو مضروبة في الكمية (نبضات / مل / وحدات) حسب اختيارك. الصنف لازم يكون بيتسجل في بطاقة العميل (المتابعة من إدارة الخدمات).</div>
+          <div class="table-container"><table id="puRecTable" class="cx-sort">
+            <thead><tr><th data-k="service">الصنف</th><th data-k="cat">التصنيف</th><th>بيتخصم</th><th>المواد</th><th data-k="cost">تكلفة المواد</th><th data-k="from">من تاريخ</th><th>إجراءات</th></tr></thead>
+            <tbody id="puRecBody"></tbody></table></div>
         </div>
 
         <!-- الموردين -->
@@ -3544,12 +3605,32 @@ loadData(true);
           </div>
           <div class="cash-summary-grid" id="puSupCards"></div>
           <div class="table-container"><table id="puSupTable" class="cx-sort">
-            <thead><tr><th data-k="id">الكود</th><th data-k="name">المورد</th><th>التليفون</th><th>النوع</th><th data-k="opening">أول المدة</th><th data-k="purchases">المشتريات</th><th data-k="paid">المدفوع</th><th data-k="balance">الرصيد المستحق</th><th data-k="last">آخر فاتورة</th><th>إجراءات</th></tr></thead>
+            <thead><tr><th data-k="id">الكود</th><th data-k="name">المورد</th><th>التليفون</th><th>النوع</th><th data-k="opening">أول المدة</th><th data-k="purchases">المشتريات</th><th data-k="paid">المدفوع</th><th data-k="balance">الرصيد المستحق</th><th data-k="overdue">متأخر</th><th data-k="nextDue">أقرب استحقاق</th><th data-k="last">آخر فاتورة</th><th>إجراءات</th></tr></thead>
             <tbody id="puSupBody"></tbody><tfoot id="puSupFoot"></tfoot></table></div>
           <h3 class="pu-sub-h"><i class="fas fa-money-check-alt"></i> السداد في الفترة</h3>
           <div class="table-container"><table id="puPayTable">
             <thead><tr><th>الكود</th><th>التاريخ</th><th>المورد</th><th>المبلغ</th><th>الطريقة</th><th>من</th><th>ملاحظات</th><th>المستخدم</th><th>إجراءات</th></tr></thead>
             <tbody id="puPayBody"></tbody><tfoot id="puPayFoot"></tfoot></table></div>
+        </div>
+
+        <!-- الاستحقاقات -->
+        <div class="bal-tab-content" id="puTabDue">
+          <div class="pu-toolbar">
+            <div class="cash-period-toggle" style="flex-wrap:wrap;">
+              <button type="button" class="period-btn active" data-s="open" onclick="puDueSt('open')">كل المفتوح</button>
+              <button type="button" class="period-btn" data-s="Overdue" onclick="puDueSt('Overdue')">متأخر</button>
+              <button type="button" class="period-btn" data-s="soon" onclick="puDueSt('soon')">النهارده وخلال أسبوع</button>
+              <button type="button" class="period-btn" data-s="Later" onclick="puDueSt('Later')">لاحقًا</button>
+              <button type="button" class="period-btn" data-s="Paid" onclick="puDueSt('Paid')">اتدفع</button>
+              <button type="button" class="period-btn" data-s="all" onclick="puDueSt('all')">الكل</button>
+            </div>
+            <select id="puDueSup" class="pu-sel" onchange="puRender()" aria-label="المورد"><option value="">كل الموردين</option></select>
+          </div>
+          <div class="wr-note">اللي عليك لكل مورد مقسم بتاريخ استحقاقه: رصيد أول المدة، ودفعات الفواتير المقسطة، والآجل اللي متقسطش (مستحق من تاريخ الفاتورة). أي سداد للمورد بيتخصم من أقدم استحقاق الأول.</div>
+          <div class="cash-summary-grid" id="puDueCards"></div>
+          <div class="table-container"><table id="puDueTable" class="cx-sort">
+            <thead><tr><th data-k="supplier">المورد</th><th data-k="num">الفاتورة</th><th data-k="invDate">تاريخ الفاتورة</th><th data-k="due">الاستحقاق</th><th>البيان</th><th data-k="amount">المبلغ</th><th data-k="paid">المدفوع</th><th data-k="remaining">الباقي</th><th data-k="days">الحالة</th><th></th></tr></thead>
+            <tbody id="puDueBody"></tbody><tfoot id="puDueFoot"></tfoot></table></div>
         </div>
       </div>
     </div>
@@ -4313,23 +4394,31 @@ loadData(true);
 
   <!-- Modal تعديل المصروف -->
   <!-- المشتريات: صنف مخزون -->
-  <div id="puItemModal" class="modal-overlay-generic" style="z-index:10006;">
-    <div class="modal-card-generic" style="max-width:520px;">
-      <h3 id="piTitle">صنف مخزون جديد</h3>
+  <div id="puItemModal" class="modal-overlay-generic" style="z-index:10007;">
+    <div class="modal-card-generic" style="max-width:600px; max-height:92vh; overflow:auto;">
+      <h3 id="piTitle">مادة جديدة</h3>
       <div class="modal-fields">
-        <div class="cx-field"><label for="piName">اسم الصنف</label><input type="text" id="piName" maxlength="150"></div>
         <div class="pu-grid2">
-          <div class="cx-field"><label for="piType">النوع</label><select id="piType" onchange="piTypeChg()"><option value="Product">منتج (بيتباع)</option><option value="Material">خامة (بتتصرف يدوي)</option></select></div>
-          <div class="cx-field"><label for="piUnit">الوحدة</label><input type="text" id="piUnit" list="piUnits" placeholder="علبة / قطعة / لتر"><datalist id="piUnits"><option value="قطعة"><option value="علبة"><option value="زجاجة"><option value="أمبول"><option value="لتر"><option value="مل"><option value="جرام"><option value="كرتونة"></datalist></div>
+          <div class="cx-field"><label for="piCode">الكود</label><input type="text" id="piCode" maxlength="30"></div>
+          <div class="cx-field"><label for="piType">النوع</label><select id="piType"><option value="Material">مادة خام (بتتستهلك في الجلسات)</option><option value="Product">منتج (بيتسلم للعميل)</option></select></div>
         </div>
-        <div class="cx-field" id="piSvcWrap"><label for="piSvc">مربوط بصنف المبيعات (بيتخصم مع البيع)</label><select id="piSvc"></select></div>
+        <div class="cx-field"><label for="piName">اسم المادة</label><input type="text" id="piName" maxlength="150" placeholder="مثال: جل الليزر / أمبول فيتامين C / شامبو Vaya"></div>
         <div class="pu-grid2">
-          <div class="cx-field"><label for="piStart">الخصم مع المبيعات من تاريخ</label><input type="date" id="piStart"></div>
-          <div class="cx-field"><label for="piMin">حد الطلب (تنبيه)</label><input type="number" id="piMin" step="any" placeholder="اختياري"></div>
+          <div class="cx-field"><label for="piCat">التصنيف</label><input type="text" id="piCat" list="piCats" placeholder="ليزر / بشرة / شعر / مستهلكات"><datalist id="piCats"></datalist></div>
+          <div class="cx-field"><label for="piUnit">الوحدة الأساسية (الرصيد بيتحسب بيها)</label><input type="text" id="piUnit" list="piUnits" placeholder="مل / أمبول / قطعة / جرام" oninput="piUnitsChg()"><datalist id="piUnits"><option value="مل"><option value="جرام"><option value="أمبول"><option value="قطعة"><option value="سرنجة"><option value="فيال"></datalist></div>
         </div>
-        <div class="pu-grid2" id="piOpenWrap">
-          <div class="cx-field"><label for="piOpenQty">رصيد أول المدة (كمية)</label><input type="number" id="piOpenQty" step="any" placeholder="0"></div>
-          <div class="cx-field"><label for="piOpenCost">تكلفة الوحدة لأول المدة</label><input type="number" id="piOpenCost" step="0.01" placeholder="0"></div>
+        <div class="pu-units">
+          <div class="lbl"><i class="fas fa-cubes"></i> وحدات الشراء <span class="pu-at">(اختياري — مثال: علبة فيها 10 أمبول، زجاجة فيها 500 مل)</span></div>
+          <div id="piUnitsBox"></div>
+          <button type="button" class="pu-btn-light" onclick="piUnitRow()"><i class="fas fa-plus"></i> وحدة شراء</button>
+        </div>
+        <div class="cx-field"><label for="piMin">حد الطلب بالوحدة الأساسية (تنبيه)</label><input type="number" id="piMin" step="any" placeholder="اختياري"></div>
+        <div id="piOpenWrap">
+          <div class="pu-grid2">
+            <div class="cx-field"><label for="piOpenQty">رصيد أول المدة</label><div class="pu-inline"><input type="number" id="piOpenQty" step="any" placeholder="0"><select id="piOpenUnit" onchange="piUnitsChg()" aria-label="وحدة أول المدة"></select></div></div>
+            <div class="cx-field"><label for="piOpenCost" id="piOpenCostLbl">التكلفة</label><input type="number" id="piOpenCost" step="0.01" placeholder="0"></div>
+          </div>
+          <div class="cx-field"><label for="piOpenDate">تاريخ أول المدة</label><input type="date" id="piOpenDate"></div>
         </div>
         <div class="cx-field"><label for="piNotes">ملاحظات</label><input type="text" id="piNotes"></div>
         <label class="pu-check" id="piActiveWrap"><input type="checkbox" id="piActive" checked> نشط</label>
@@ -4337,6 +4426,33 @@ loadData(true);
         <div class="modal-actions-row">
           <button class="submit-btn" style="flex:2;" id="piSave" onclick="piSave()"><i class="fas fa-save"></i> حفظ</button>
           <button class="reset-btn" style="flex:1;" onclick="closeModal('puItemModal')">إلغاء</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <!-- المخزون: مكونات صنف -->
+  <div id="puRecModal" class="modal-overlay-generic" style="z-index:10006;">
+    <div class="modal-card-generic pu-wide">
+      <h3 id="prTitle">مكونات صنف</h3>
+      <div class="modal-fields">
+        <div class="cx-field"><label for="prSvc">الصنف (من المبيعات)</label><select id="prSvc" onchange="prCalc()"></select></div>
+        <div class="cx-hint" id="prWarn" style="display:none; background:#FDECEA; color:#8A1C14;"><i class="fas fa-exclamation-triangle"></i> الصنف ده مش بيتسجل في بطاقة العميل، فمش هيتخصم من المخزون غير لما تفعّل المتابعة بتاعته من "إدارة الخدمات" (المتابعة في بطاقة العميل).</div>
+        <div class="pu-grid2">
+          <div class="cx-field"><label for="prBasis">المواد بتتخصم</label><select id="prBasis" onchange="prCalc()"><option value="Session">لكل جلسة (مرة واحدة مهما كانت الكمية)</option><option value="Unit" id="prBasisUnitLbl">لكل وحدة من الكمية</option></select></div>
+          <div class="cx-field"><label for="prFrom">بيتخصم للجلسات من تاريخ</label><input type="date" id="prFrom"></div>
+        </div>
+        <div class="table-container pu-lines-wrap"><table class="pu-lines">
+          <thead><tr><th style="min-width:220px;">المادة</th><th>الكمية</th><th style="min-width:130px;">الوحدة</th><th></th><th>التكلفة</th><th></th></tr></thead>
+          <tbody id="prLines"></tbody></table></div>
+        <div class="pu-line-acts">
+          <button type="button" class="pu-btn-light" onclick="prAddLine()"><i class="fas fa-plus"></i> سطر</button>
+          <button type="button" class="pu-btn-light pu-add-item" onclick="puItemModal(null, 'rec')"><i class="fas fa-box"></i> مادة جديدة</button>
+        </div>
+        <div class="cx-hint" id="prTotal"></div>
+        <div class="modal-error-msg" id="prError"></div>
+        <div class="modal-actions-row">
+          <button class="submit-btn" style="flex:2;" id="prSave" onclick="prSave()"><i class="fas fa-save"></i> حفظ المكونات</button>
+          <button class="reset-btn" style="flex:1;" onclick="closeModal('puRecModal')">إلغاء</button>
         </div>
       </div>
     </div>
@@ -4349,7 +4465,7 @@ loadData(true);
         <div class="cx-hint" id="pmInfo"></div>
         <div class="pu-grid2">
           <div class="cx-field"><label for="pmDate">التاريخ</label><input type="date" id="pmDate"></div>
-          <div class="cx-field"><label for="pmQty" id="pmQtyLbl">الكمية</label><input type="number" id="pmQty" step="any"></div>
+          <div class="cx-field"><label for="pmQty" id="pmQtyLbl">الكمية</label><div class="pu-inline"><input type="number" id="pmQty" step="any"><select id="pmUnit" aria-label="الوحدة"></select></div></div>
         </div>
         <div class="cx-field" id="pmToWrap"><label for="pmTo">اتصرف لـ (قسم / موظف)</label><input type="text" id="pmTo" list="pmToList" placeholder="اختياري"><datalist id="pmToList"></datalist></div>
         <div class="cx-field"><label for="pmNotes" id="pmNotesLbl">ملاحظات</label><input type="text" id="pmNotes"></div>
@@ -4364,7 +4480,7 @@ loadData(true);
   <!-- المشتريات: حركة صنف -->
   <div id="puLedgerModal" class="modal-overlay-generic" style="z-index:10005;">
     <div class="modal-card-generic pu-wide">
-      <h3 id="plTitle">حركة الصنف</h3>
+      <h3 id="plTitle">حركة المادة</h3>
       <div class="cx-hint" id="plInfo" style="margin-bottom:10px;"></div>
       <div class="table-container" style="max-height:60vh; overflow:auto;"><table id="puLedgerTable">
         <thead><tr><th>التاريخ</th><th>الحركة</th><th>المرجع</th><th>البيان</th><th>داخل</th><th>خارج</th><th>الرصيد</th><th>إجراءات</th></tr></thead>
@@ -4425,6 +4541,7 @@ loadData(true);
       <div class="table-container" style="max-height:60vh; overflow:auto;"><table id="puStmtTable">
         <thead><tr><th>التاريخ</th><th>المرجع</th><th>البيان</th><th>مشتريات (له)</th><th>مدفوع (منه)</th><th>الرصيد</th></tr></thead>
         <tbody id="pstBody"></tbody></table></div>
+      <div id="pstDues"></div>
       <div class="modal-actions-row"><button class="reset-btn" onclick="closeModal('puStmtModal')">قفل</button></div>
     </div>
   </div>
@@ -12462,9 +12579,12 @@ loadData(true);
         title: () => 'تعاقد ' + ((document.getElementById('coRulEmp').selectedOptions[0] || {}).text || ''), fileTag: () => document.getElementById('coRulEmp').value },
       { page: 'pagePurchases', table: '#puInvTable', name: 'فواتير المشتريات', file: 'Purchases', fileTag: () => PU.from + '_' + PU.to, title: () => 'فواتير المشتريات — من ' + PU.from + ' إلى ' + PU.to, foot: true },
       { page: 'pagePurchases', table: '#puStkTable', name: 'المخزون', file: 'Stock', fileTag: () => puToday(), title: () => 'أرصدة المخزون — ' + puToday(), foot: true },
+      { page: 'pagePurchases', table: '#puMovTable', name: 'حركة المخزون', file: 'Stock-Moves', fileTag: () => PU.from + '_' + PU.to, title: () => 'حركة المخزون — من ' + PU.from + ' إلى ' + PU.to, foot: true },
+      { page: 'pagePurchases', table: '#puRecTable', name: 'مكونات الأصناف', file: 'Item-Materials', fileTag: () => puToday(), title: () => 'مكونات الأصناف — ' + puToday() },
+      { page: 'pagePurchases', table: '#puDueTable', name: 'استحقاقات الموردين', file: 'Supplier-Dues', fileTag: () => puToday(), title: () => 'استحقاقات الموردين — ' + puToday(), foot: true },
       { page: 'pagePurchases', table: '#puSupTable', name: 'الموردين', file: 'Suppliers', fileTag: () => puToday(), title: () => 'أرصدة الموردين — ' + puToday(), foot: true },
       { page: 'pagePurchases', table: '#puPayTable', name: 'سداد الموردين', file: 'Supplier-Payments', fileTag: () => PU.from + '_' + PU.to, title: () => 'سداد الموردين — من ' + PU.from + ' إلى ' + PU.to, foot: true },
-      { page: 'pagePurchases', table: '#puLedgerTable', name: 'حركة صنف', file: 'Stock-Item', fileTag: () => PU.ledgerId, title: () => document.getElementById('plTitle').textContent.trim() },
+      { page: 'pagePurchases', table: '#puLedgerTable', name: 'حركة مادة', file: 'Stock-Item', fileTag: () => PU.ledgerId, title: () => document.getElementById('plTitle').textContent.trim() },
       { page: 'pagePurchases', table: '#puStmtTable', name: 'كشف حساب مورد', file: 'Supplier-Statement', fileTag: () => PU.stmtId, title: () => document.getElementById('pstTitle').textContent.trim() },
       { page: 'pageReports',  table: '#frSalesTable', name: 'التقارير المالية', file: 'Report', title: () => frTitle(), fileTag: () => (FR.view === 'cost' ? 'Cost-' : 'Sales-') + FR.from + '_' + FR.to + (FR.metric === 'net' || FR.metric === 'cost' ? '' : '-' + FR.metric), foot: true, all: true },
       { page: 'pageResults',  table: '#wrSalesTable', name: 'نتيجة الأعمال — المبيعات', file: 'Results-Sales', title: () => wrTitle('المبيعات'), foot: true, all: true },
@@ -12618,29 +12738,33 @@ loadData(true);
     initExportBars();
 
 
-    // ═══════════════════════════ المشتريات ═══════════════════════════
-    // 3 تابات: فواتير المشتريات (الإضافة والتعديل) · المخزون (الأرصدة والصرف والتسويات) · الموردين (الأرصدة والسداد وكشف الحساب)
-    const PU = { data: null, tab: 'Inv', from: '', to: '', loading: 0, inited: false, formOpen: true, editNum: '', stkType: '', sort: {}, itemEdit: null, supEdit: null, move: null, quick: false, ledgerId: '', stmtId: '' };
-    const PU_TYPE = { Product: 'منتج', Material: 'خامة' };
+    // ═══════════════════════════ المشتريات والمخزون ═══════════════════════════
+    // تابات: فواتير المشتريات · المخزون (الأرصدة والتحليل) · حركة المخزون · مكونات الأصناف · الموردين · الاستحقاقات
+    const PU = { data: null, tab: 'Inv', from: '', to: '', loading: 0, inited: false, formOpen: true, editNum: '', stkType: '', sort: {}, itemEdit: null, supEdit: null,
+      move: null, quick: false, ledgerId: '', stmtId: '', dueSt: 'open', recEdit: null };
+    const PU_TABS = ['Inv', 'Stk', 'Mov', 'Rec', 'Sup', 'Due'];
+    const PU_TAB_PERM = { Inv: 'Invoices', Stk: 'Stock', Mov: 'Stock', Rec: 'Stock', Sup: 'Suppliers', Due: 'Suppliers' };
+    const PU_TYPE = { Material: 'مادة خام', Product: 'منتج' };
     const PU_METHOD = { Cash: 'نقدي', InstaPay: 'InstaPay', Wallet: 'محفظة', POS: 'POS' };
-    const PU_MOVE = { Opening: 'أول المدة', Purchase: 'مشتريات', Sale: 'مبيعات', Issue: 'صرف', Adjust: 'تسوية' };
+    const PU_MOVE = { Opening: 'أول المدة', Purchase: 'مشتريات', Card: 'صرف جلسة', Issue: 'صرف يدوي', Adjust: 'تسوية', Sale: 'مبيعات' };
+    const PU_DUE = { Overdue: 'متأخر', Today: 'النهارده', Soon: 'خلال أسبوع', Later: 'لاحقًا', Paid: 'اتدفع' };
     function puM(n) { return (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
     function puQ(n) { return (Math.round((Number(n) || 0) * 1000) / 1000).toLocaleString('en-US', { maximumFractionDigits: 3 }); }
     function puToday() { return wrYmd(new Date()); }
     function puCan(sub, act) { return canSub('Purchases', sub, act); }
     function puInit() {
-      const ok = { Inv: puCan('Invoices', 'view'), Stk: puCan('Stock', 'view'), Sup: puCan('Suppliers', 'view') };
-      Object.keys(ok).forEach(k => { document.getElementById('puTabBtn' + k).style.display = ok[k] ? '' : 'none'; });
-      if (!ok[PU.tab]) PU.tab = ['Inv', 'Stk', 'Sup'].find(k => ok[k]) || '';
+      const ok = {}; PU_TABS.forEach(k => { ok[k] = puCan(PU_TAB_PERM[k], 'view'); document.getElementById('puTabBtn' + k).style.display = ok[k] ? '' : 'none'; });
+      if (!ok[PU.tab]) PU.tab = PU_TABS.find(k => ok[k]) || '';
       if (!PU.tab) { puMsg('<i class="fas fa-lock"></i> مفيش صلاحية على تابات المشتريات.'); return; }
       document.getElementById('puNewItemBtn').style.display = puCan('Stock', 'add') ? '' : 'none';
+      document.getElementById('puNewRecBtn').style.display = puCan('Stock', 'edit') ? '' : 'none';
       document.getElementById('puNewSupBtn').style.display = puCan('Suppliers', 'add') ? '' : 'none';
       document.getElementById('puPayBtn').style.display = puCan('Suppliers', 'add') ? '' : 'none';
       document.querySelectorAll('#puForm .pu-add-sup').forEach(b => { b.style.display = puCan('Suppliers', 'add') ? '' : 'none'; });
       document.querySelectorAll('#puForm .pu-add-item').forEach(b => { b.style.display = puCan('Stock', 'add') ? '' : 'none'; });
       if (!PU.inited) {
         PU.inited = true;
-        ['puInvTable', 'puStkTable', 'puSupTable'].forEach(id => {
+        ['puInvTable', 'puStkTable', 'puSupTable', 'puMovTable', 'puRecTable', 'puDueTable'].forEach(id => {
           document.querySelector('#' + id + ' thead').addEventListener('click', e => { const th = e.target.closest('th[data-k]'); if (th) puSortBy(id, th.dataset.k); });
         });
         pfReset();
@@ -12651,12 +12775,14 @@ loadData(true);
     function puMsg(html) { const m = document.getElementById('puMsg'); m.innerHTML = html || ''; m.style.display = html ? '' : 'none'; }
     function puTab(k) {
       PU.tab = k;
-      ['Inv', 'Stk', 'Sup'].forEach(x => {
+      PU_TABS.forEach(x => {
         document.getElementById('puTabBtn' + x).classList.toggle('active', x === k);
         document.getElementById('puTab' + x).classList.toggle('active', x === k);
       });
-      document.getElementById('puPeriodBar').querySelectorAll('.cash-filter-field').forEach((f, i) => { if (i < 3) f.style.display = k === 'Stk' ? 'none' : ''; });
-      document.getElementById('puSearch').placeholder = k === 'Stk' ? 'اسم الصنف / الكود...' : k === 'Sup' ? 'اسم المورد / التليفون...' : 'مورد / صنف / رقم...';
+      const noPeriod = k === 'Rec' || k === 'Due';
+      document.getElementById('puPeriodBar').querySelectorAll('.cash-filter-field').forEach((f, i) => { if (i < 3) f.style.display = noPeriod ? 'none' : ''; });
+      document.getElementById('puSearch').placeholder = { Inv: 'مورد / صنف / رقم...', Stk: 'اسم المادة / الكود / التصنيف...', Mov: 'مادة / عميل / صنف / رقم...', Rec: 'الصنف / المادة...',
+        Sup: 'اسم المورد / التليفون...', Due: 'المورد / رقم الفاتورة...' }[k];
       puFormVis();
       puRender();
     }
@@ -12684,10 +12810,9 @@ loadData(true);
       if (from > to) { [from, to] = [to, from]; document.getElementById('puFrom').value = from; document.getElementById('puTo').value = to; }
       const my = ++PU.loading;
       PU.from = from; PU.to = to;
-      // الداتا القديمة بتختفي لحد ما الجديدة توصل
       const spin = n => '<tr><td colspan="' + n + '" style="text-align:center; padding:26px; color:#999;"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</td></tr>';
-      [['puInvBody', 11], ['puStkBody', 13], ['puSupBody', 10], ['puPayBody', 9]].forEach(x => { document.getElementById(x[0]).innerHTML = spin(x[1]); });
-      ['puInvFoot', 'puStkFoot', 'puSupFoot', 'puPayFoot', 'puInvCards', 'puStkCards', 'puSupCards'].forEach(id => { document.getElementById(id).innerHTML = ''; });
+      [['puInvBody', 11], ['puStkBody', 14], ['puSupBody', 12], ['puPayBody', 9], ['puMovBody', 11], ['puRecBody', 7], ['puDueBody', 10]].forEach(x => { document.getElementById(x[0]).innerHTML = spin(x[1]); });
+      ['puInvFoot', 'puStkFoot', 'puSupFoot', 'puPayFoot', 'puMovFoot', 'puDueFoot', 'puInvCards', 'puStkCards', 'puSupCards', 'puMovCards', 'puDueCards', 'puStkAna'].forEach(id => { document.getElementById(id).innerHTML = ''; });
       try {
         const res = await ccGet({ action: 'purchases', from: from, to: to });
         if (my !== PU.loading) return;
@@ -12700,9 +12825,18 @@ loadData(true);
     }
     function puApply(res) {
       if (!res || !res.items) { puLoad(); return; }   // رد مختصر (طلب متكرر) — نحمّل من جديد
-      PU.data = { items: res.items || [], suppliers: res.suppliers || [], invoices: res.invoices || [], payments: res.payments || [], services: res.services || [] };
+      PU.data = { items: res.items || [], suppliers: res.suppliers || [], invoices: res.invoices || [], payments: res.payments || [], services: res.services || [],
+        moves: res.moves || [], recipes: res.recipes || [], dues: res.dues || [] };
       puFillSupSelects();
       document.querySelectorAll('#pfLines select.pf-item').forEach(s => { const v = s.value; s.innerHTML = puItemOptions(v); s.value = v; });
+      const cats = [...new Set(PU.data.items.map(x => x.category).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'ar'));
+      const sc = document.getElementById('puStkCat'), cv = sc.value;
+      sc.innerHTML = '<option value="">كل التصنيفات</option>' + cats.map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join(''); sc.value = cats.indexOf(cv) !== -1 ? cv : '';
+      document.getElementById('piCats').innerHTML = cats.map(c => '<option value="' + esc(c) + '">').join('');
+      const mi = document.getElementById('puMovItem'), mv = mi.value;
+      mi.innerHTML = '<option value="">كل المواد</option>' + PU.data.items.slice().sort((a, b) => a.name.localeCompare(b.name, 'ar')).map(x => '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>').join(''); mi.value = mv;
+      const ds = document.getElementById('puDueSup'), dv = ds.value;
+      ds.innerHTML = '<option value="">كل الموردين</option>' + PU.data.suppliers.slice().sort((a, b) => a.name.localeCompare(b.name, 'ar')).map(x => '<option value="' + esc(x.id) + '">' + esc(x.name) + '</option>').join(''); ds.value = dv;
       pfCalc();
       puRender();
     }
@@ -12710,9 +12844,14 @@ loadData(true);
     function puSup(id) { return PU.data ? PU.data.suppliers.find(x => x.id === id) : null; }
     function puItemOptions(sel) {
       const items = (PU.data ? PU.data.items : []).filter(x => x.active || x.id === sel).slice().sort((a, b) => a.name.localeCompare(b.name, 'ar'));
-      const grp = t => items.filter(x => x.type === t).map(x => '<option value="' + esc(x.id) + '">' + esc(x.name) + (x.unit ? ' (' + esc(x.unit) + ')' : '') + '</option>').join('');
-      return '<option value="">— اختار الصنف —</option><optgroup label="منتجات">' + grp('Product') + '</optgroup><optgroup label="خامات">' + grp('Material') + '</optgroup>';
+      const grp = t => items.filter(x => x.type === t).map(x => '<option value="' + esc(x.id) + '">' + esc(x.name) + ' — ' + esc(x.code) + '</option>').join('');
+      return '<option value="">— اختار المادة —</option><optgroup label="مواد خام">' + grp('Material') + '</optgroup><optgroup label="منتجات">' + grp('Product') + '</optgroup>';
     }
+    function puUnitOptions(it, sel) {
+      if (!it) return '';
+      return it.units.map(u => '<option value="' + esc(u.name) + '"' + (u.name === sel ? ' selected' : '') + '>' + esc(u.name) + (u.f !== 1 ? ' (' + puQ(u.f) + ' ' + esc(it.unit) + ')' : '') + '</option>').join('');
+    }
+    function puFactor(it, unit) { const u = it && it.units.find(x => x.name === unit); return u ? u.f : 1; }
     function puFillSupSelects() {
       const sups = (PU.data ? PU.data.suppliers : []).slice().sort((a, b) => a.name.localeCompare(b.name, 'ar'));
       ['pfSup', 'ppSup'].forEach(id => {
@@ -12733,8 +12872,8 @@ loadData(true);
       ['pfSup', 'pfSupInv', 'pfNotes', 'pfDisc', 'pfPaid'].forEach(id => { document.getElementById(id).value = ''; });
       document.getElementById('pfMethod').value = 'Cash';
       document.getElementById('pfFrom').value = 'me';
-      document.getElementById('pfCost').checked = true;
       document.getElementById('pfLines').innerHTML = '';
+      document.getElementById('pdRows').innerHTML = '';
       pfAddLine(); pfAddLine();
       showErr('pfError', '');
       document.getElementById('puForm').classList.remove('editing');
@@ -12745,7 +12884,7 @@ loadData(true);
       const tr = document.createElement('tr');
       tr.innerHTML = '<td><select class="pf-item" onchange="pfItemChg(this)">' + puItemOptions(l ? l.itemId : '') + '</select></td>'
         + '<td><input type="number" class="pf-qty" step="any" placeholder="0" oninput="pfCalc()"></td>'
-        + '<td class="pf-unit"></td>'
+        + '<td><select class="pf-unitsel" onchange="pfUnitChg(this)"></select><div class="pf-base pu-at"></div></td>'
         + '<td><input type="number" class="pf-uc" step="0.01" min="0" placeholder="0" oninput="pfCalc()"></td>'
         + '<td class="pf-tot">0.00</td>'
         + '<td><button type="button" class="cx-del" title="مسح السطر" onclick="pfDelLine(this)"><i class="fas fa-times"></i></button></td>';
@@ -12754,7 +12893,7 @@ loadData(true);
         tr.querySelector('.pf-item').value = l.itemId;
         tr.querySelector('.pf-qty').value = l.qty;
         tr.querySelector('.pf-uc').value = l.unitCost;
-        const it = puItem(l.itemId); tr.querySelector('.pf-unit').textContent = it ? it.unit : (l.unit || '');
+        tr.querySelector('.pf-unitsel').innerHTML = puUnitOptions(puItem(l.itemId), l.unit);
       }
       pfCalc();
       return tr;
@@ -12764,34 +12903,48 @@ loadData(true);
       if (!document.querySelectorAll('#pfLines tr').length) pfAddLine();
       pfCalc();
     }
+    // آخر سعر للوحدة المختارة (من متوسط/آخر تكلفة للوحدة الأساسية × المعامل)
+    function pfSuggestCost(tr) {
+      const it = puItem(tr.querySelector('.pf-item').value), uc = tr.querySelector('.pf-uc');
+      if (!it || uc.value) return;
+      const c = it.lastCost !== '' && it.lastCost !== undefined ? it.lastCost : it.avgCost;
+      if (c) uc.value = Math.round(c * puFactor(it, tr.querySelector('.pf-unitsel').value) * 100) / 100;
+    }
     function pfItemChg(sel) {
       const tr = sel.closest('tr'), it = puItem(sel.value);
-      tr.querySelector('.pf-unit').textContent = it ? it.unit : '';
-      const uc = tr.querySelector('.pf-uc');
-      if (it && !uc.value) { const c = it.lastCost !== '' && it.lastCost !== undefined ? it.lastCost : it.avgCost; if (c) uc.value = c; }
+      // المادة بتتشرى عادة بأكبر وحدة
+      const big = it ? it.units.slice().sort((a, b) => b.f - a.f)[0] : null;
+      tr.querySelector('.pf-unitsel').innerHTML = puUnitOptions(it, big ? big.name : '');
+      tr.querySelector('.pf-uc').value = '';
+      pfSuggestCost(tr);
       if (it && !tr.querySelector('.pf-qty').value) tr.querySelector('.pf-qty').focus();
-      // آخر سطر اتملا → سطر جديد فاضي
       const rows = [...document.querySelectorAll('#pfLines tr')];
       if (it && rows[rows.length - 1] === tr) pfAddLine();
       pfCalc();
     }
+    function pfUnitChg(sel) { const tr = sel.closest('tr'); tr.querySelector('.pf-uc').value = ''; pfSuggestCost(tr); pfCalc(); }
     function pfLinesData() {
       return [...document.querySelectorAll('#pfLines tr')].map(tr => ({
-        itemId: tr.querySelector('.pf-item').value,
+        itemId: tr.querySelector('.pf-item').value, unit: tr.querySelector('.pf-unitsel').value,
         qty: parseFloat(tr.querySelector('.pf-qty').value) || 0,
         unitCost: parseFloat(tr.querySelector('.pf-uc').value) || 0, tr: tr
       }));
     }
     function pfCalc() {
       let gross = 0;
-      pfLinesData().forEach(l => { const t = Math.round(l.qty * l.unitCost * 100) / 100; gross += t; l.tr.querySelector('.pf-tot').textContent = puM(t); });
+      pfLinesData().forEach(l => {
+        const t = Math.round(l.qty * l.unitCost * 100) / 100; gross += t; l.tr.querySelector('.pf-tot').textContent = puM(t);
+        const it = puItem(l.itemId), f = puFactor(it, l.unit);
+        l.tr.querySelector('.pf-base').textContent = it && f !== 1 && l.qty ? '= ' + puQ(l.qty * f) + ' ' + it.unit : '';
+      });
       gross = Math.round(gross * 100) / 100;
       const disc = parseFloat(document.getElementById('pfDisc').value) || 0;
       const total = Math.round((gross - disc) * 100) / 100;
       const paid = parseFloat(document.getElementById('pfPaid').value) || 0;
+      const credit = Math.round((total - paid) * 100) / 100;
       document.getElementById('pfGross').textContent = puM(gross);
       document.getElementById('pfTotal').textContent = puM(total);
-      document.getElementById('pfCredit').textContent = puM(total - paid);
+      document.getElementById('pfCredit').textContent = puM(credit);
       const method = document.getElementById('pfMethod').value;
       document.getElementById('pfMethodWrap').style.opacity = paid ? '' : '.45';
       document.getElementById('pfFromWrap').style.display = paid && method === 'Cash' ? '' : 'none';
@@ -12803,13 +12956,47 @@ loadData(true);
         bal = 'رصيده الحالي: <b>' + puM(base) + '</b> — بعد الفاتورة دي: <b>' + puM(base + total - paid) + '</b>';
       }
       document.getElementById('pfSupBal').innerHTML = bal;
-      const anyLinked = pfLinesData().some(l => { const it = puItem(l.itemId); return it && it.serviceId; });
-      document.getElementById('pfCostWrap').style.display = anyLinked ? '' : 'none';
+      // تقسيط الآجل
+      document.getElementById('pdBox').style.display = credit > 0.005 ? '' : 'none';
+      const sch = pdData().reduce((a, x) => a + x.amount, 0);
+      const rest = Math.round((credit - sch) * 100) / 100;
+      document.getElementById('pdSum').innerHTML = pdData().length
+        ? 'مجموع الدفعات: <b>' + puM(sch) + '</b> من ' + puM(credit) + (rest > 0.005 ? ' — الباقي <b>' + puM(rest) + '</b> هيبقى مستحق من تاريخ الفاتورة' : rest < -0.005 ? ' — <span style="color:#C5221F;">الدفعات أكبر من الآجل بـ ' + puM(-rest) + '</span>' : ' — <span style="color:var(--primary-green);">كامل</span>')
+        : 'من غير تقسيط الآجل كله بيبقى مستحق من تاريخ الفاتورة.';
     }
     function pfPayAll() {
       const t = parseFloat(document.getElementById('pfTotal').textContent.replace(/,/g, '')) || 0;
       document.getElementById('pfPaid').value = t ? t : '';
       pfCalc();
+    }
+    // ── دفعات الآجل
+    function pdAddRow(x) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td><input type="date" class="pd-date" oninput="pfCalc()"></td><td><input type="number" class="pd-amt" step="0.01" min="0" placeholder="0" oninput="pfCalc()"></td>'
+        + '<td><input type="text" class="pd-notes" placeholder="اختياري"></td><td><button type="button" class="cx-del" title="مسح" onclick="this.closest(\'tr\').remove();pfCalc()"><i class="fas fa-times"></i></button></td>';
+      document.getElementById('pdRows').appendChild(tr);
+      if (x) { tr.querySelector('.pd-date').value = x.date; tr.querySelector('.pd-amt').value = x.amount; tr.querySelector('.pd-notes').value = x.notes || ''; }
+      pfCalc();
+    }
+    function pdData() {
+      return [...document.querySelectorAll('#pdRows tr')].map(tr => ({ date: tr.querySelector('.pd-date').value, amount: parseFloat(tr.querySelector('.pd-amt').value) || 0, notes: tr.querySelector('.pd-notes').value.trim() }))
+        .filter(x => x.date || x.amount);
+    }
+    // قسّم الآجل على N دفعة شهرية تبدأ من أول تاريخ
+    function pdSplit() {
+      const n = Math.max(1, Math.min(36, parseInt(document.getElementById('pdN').value) || 1));
+      const credit = parseFloat(document.getElementById('pfCredit').textContent.replace(/,/g, '')) || 0;
+      if (credit <= 0) return;
+      const start = document.getElementById('pdStart').value || document.getElementById('pfDate').value || puToday();
+      const every = document.getElementById('pdEvery').value;
+      const each = Math.floor(credit / n * 100) / 100;
+      document.getElementById('pdRows').innerHTML = '';
+      for (let i = 0; i < n; i++) {
+        const d = new Date(start + 'T00:00:00');
+        if (every === 'week') d.setDate(d.getDate() + 7 * i); else if (every === '2week') d.setDate(d.getDate() + 14 * i); else d.setMonth(d.getMonth() + i);
+        const amt = i === n - 1 ? Math.round((credit - each * (n - 1)) * 100) / 100 : each;
+        pdAddRow({ date: wrYmd(d), amount: amt, notes: 'دفعة ' + (i + 1) + ' من ' + n });
+      }
     }
     function puEditInv(num) {
       const x = PU.data && PU.data.invoices.find(i => i.num === num);
@@ -12825,10 +13012,11 @@ loadData(true);
       document.getElementById('pfPaid').value = x.paid || '';
       document.getElementById('pfMethod').value = x.method || 'Cash';
       document.getElementById('pfFrom').value = x.custodian === 'الخزنة' ? 'safe' : 'me';
-      document.getElementById('pfCost').checked = false;
       document.getElementById('pfLines').innerHTML = '';
       x.lines.forEach(l => pfAddLine(l));
       pfAddLine();
+      document.getElementById('pdRows').innerHTML = '';
+      (x.dues || []).forEach(d => pdAddRow(d));
       showErr('pfError', '');
       document.getElementById('puForm').classList.add('editing');
       puFormVis(); puFormOpen(true); pfCalc();
@@ -12843,12 +13031,10 @@ loadData(true);
           const orig = btn ? btn.innerHTML : '';
           if (btn) { btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...'; }
           if (errId) showErr(errId, '');
-          let again = false;
           try {
             const r = await (await apiPost(body)).json();
             if (r.status === 'success') { resolve(r); return; }
             if (r.needsPassword) {
-              again = true;
               if (pass) toast(r.message || 'كلمة المرور غير صحيحة', true);
               openMasterPasswordModal(p => run(p));
               return;
@@ -12857,7 +13043,7 @@ loadData(true);
           } catch (e) {
             if (errId) showErr(errId, e.message || 'تعذر الحفظ'); else toast(e.message || 'تعذر الحفظ', true);
             resolve(null);
-          } finally { if (btn) { btn.disabled = false; btn.innerHTML = orig; } if (again) {} }
+          } finally { if (btn) { btn.disabled = false; btn.innerHTML = orig; } }
         };
         run('');
       });
@@ -12866,17 +13052,21 @@ loadData(true);
       const lines = pfLinesData().filter(l => l.itemId || l.qty);
       const supplierId = document.getElementById('pfSup').value;
       if (!supplierId) return showErr('pfError', 'اختار المورد.');
-      if (!lines.length) return showErr('pfError', 'ضيف صنف واحد على الأقل.');
+      if (!lines.length) return showErr('pfError', 'ضيف مادة واحدة على الأقل.');
       const bad = lines.find(l => !l.itemId || !l.qty);
-      if (bad) { bad.tr.classList.add('pu-bad'); setTimeout(() => bad.tr.classList.remove('pu-bad'), 2500); return showErr('pfError', !bad.itemId ? 'فيه سطر من غير صنف.' : 'فيه سطر من غير كمية.'); }
+      if (bad) { bad.tr.classList.add('pu-bad'); setTimeout(() => bad.tr.classList.remove('pu-bad'), 2500); return showErr('pfError', !bad.itemId ? 'فيه سطر من غير مادة.' : 'فيه سطر من غير كمية.'); }
       const paid = parseFloat(document.getElementById('pfPaid').value) || 0;
+      const credit = parseFloat(document.getElementById('pfCredit').textContent.replace(/,/g, '')) || 0;
+      const dues = credit > 0.005 ? pdData() : [];
+      const badDue = dues.find(x => !x.date || !(x.amount > 0));
+      if (badDue) return showErr('pfError', 'كل دفعة محتاجة تاريخ استحقاق ومبلغ.');
+      if (dues.reduce((a, x) => a + x.amount, 0) > credit + 0.005) return showErr('pfError', 'مجموع الدفعات أكبر من الآجل.');
       const data = {
         num: PU.editNum, date: document.getElementById('pfDate').value, supplierId: supplierId,
         supInv: document.getElementById('pfSupInv').value.trim(), notes: document.getElementById('pfNotes').value.trim(),
-        lines: lines.map(l => ({ itemId: l.itemId, qty: l.qty, unitCost: l.unitCost })),
+        lines: lines.map(l => ({ itemId: l.itemId, unit: l.unit, qty: l.qty, unitCost: l.unitCost })),
         discount: parseFloat(document.getElementById('pfDisc').value) || 0, paid: paid,
-        method: paid ? document.getElementById('pfMethod').value : '', cashFrom: document.getElementById('pfFrom').value,
-        updateCost: document.getElementById('pfCost').checked && document.getElementById('pfCostWrap').style.display !== 'none'
+        method: paid ? document.getElementById('pfMethod').value : '', cashFrom: document.getElementById('pfFrom').value, dues: dues
       };
       const r = await puPost({ action: 'savePurchase', data: data }, document.getElementById('pfSave'), 'pfError');
       if (!r) return;
@@ -12887,7 +13077,7 @@ loadData(true);
     async function puDelInv(num) {
       const x = PU.data && PU.data.invoices.find(i => i.num === num);
       if (!x) return;
-      if (!confirm('حذف فاتورة المشتريات رقم ' + num + '؟\n' + x.supplier + ' — ' + puM(x.total) + (x.paid ? '\nالمدفوع ' + puM(x.paid) + ' هيرجع للنقدية.' : ''))) return;
+      if (!confirm('حذف فاتورة المشتريات رقم ' + num + '؟\n' + x.supplier + ' — ' + puM(x.total) + (x.paid ? '\nالمدفوع ' + puM(x.paid) + ' هيرجع للنقدية.' : '') + (x.dues && x.dues.length ? '\nودفعات التقسيط بتاعتها هتتشال.' : ''))) return;
       const r = await puPost({ action: 'deletePurchase', num: num });
       if (!r) return;
       toast(r.message || 'تم الحذف');
@@ -12898,7 +13088,7 @@ loadData(true);
     // ── الجداول
     function puSortBy(table, k) {
       const s = PU.sort[table] || {};
-      const def = ['name', 'supplier', 'id', 'type'].indexOf(k) !== -1 ? 1 : -1;
+      const def = ['name', 'supplier', 'id', 'code', 'type', 'service', 'item', 'category', 'due'].indexOf(k) !== -1 ? 1 : -1;
       if (s.k !== k) PU.sort[table] = { k: k, dir: def };
       else if (s.dir === def) PU.sort[table] = { k: k, dir: -def };
       else PU.sort[table] = {};
@@ -12924,18 +13114,21 @@ loadData(true);
     }
     function puRender() {
       if (!PU.data) return;
-      const q = document.getElementById('puSearch').value.trim().toLowerCase();
+      const q = srchN(document.getElementById('puSearch').value);
+      const has = txt => !q || srchN(txt).indexOf(q) !== -1;
       const card = (icon, label, val, sub, cls) => '<div class="cash-method-card' + (cls ? ' ' + cls : '') + '"><div class="cash-method-icon"><i class="fas ' + icon + '"></i></div><div class="cash-method-label">' + label + '</div><div class="cash-method-amount">' + val + '</div><div class="cash-method-sub">' + (sub || '') + '</div></div>';
       const empty = (n, t) => '<tr><td colspan="' + n + '" style="text-align:center; padding:24px; color:#999;">' + t + '</td></tr>';
+      const isLow = x => x.minQty !== '' && x.minQty !== null && x.qty <= Number(x.minQty);
       // فواتير
       if (PU.tab === 'Inv') {
-        let inv = PU.data.invoices.filter(x => !q || [x.num, x.supplier, x.supInv, x.notes, x.user].concat(x.lines.map(l => l.item)).join(' ').toLowerCase().indexOf(q) !== -1);
+        let inv = PU.data.invoices.filter(x => has([x.num, x.supplier, x.supInv, x.notes, x.user].concat(x.lines.map(l => l.item)).join(' ')));
         inv = puSorted('puInvTable', inv);
         const canE = puCan('Invoices', 'edit'), canD = puCan('Invoices', 'delete');
         document.getElementById('puInvBody').innerHTML = inv.length ? inv.map(x => '<tr' + (PU.editNum === x.num ? ' class="pu-editing"' : '') + '>'
           + '<td><b>' + esc(x.num) + '</b></td><td style="white-space:nowrap;">' + esc(x.date) + '</td><td>' + esc(x.supplier) + '</td><td>' + esc(x.supInv || '—') + '</td>'
-          + '<td class="pu-lines-txt">' + x.lines.map(l => esc(l.item) + ' <span class="pu-x">×' + puQ(l.qty) + '</span> <span class="pu-at">@' + puM(l.unitCost) + '</span>').join('<br>') + (x.discount ? '<br><span class="pu-at">خصم ' + puM(x.discount) + '</span>' : '') + (x.notes ? '<br><span class="pu-at">' + esc(x.notes) + '</span>' : '') + '</td>'
-          + '<td><b>' + puM(x.total) + '</b></td><td>' + puM(x.paid) + '</td><td>' + (x.credit ? '<span class="wr-tag neg">' + puM(x.credit) + '</span>' : '0.00') + '</td>'
+          + '<td class="pu-lines-txt">' + x.lines.map(l => esc(l.item) + ' <span class="pu-x">×' + puQ(l.qty) + ' ' + esc(l.unit) + '</span> <span class="pu-at">@' + puM(l.unitCost) + '</span>').join('<br>') + (x.discount ? '<br><span class="pu-at">خصم ' + puM(x.discount) + '</span>' : '') + (x.notes ? '<br><span class="pu-at">' + esc(x.notes) + '</span>' : '') + '</td>'
+          + '<td><b>' + puM(x.total) + '</b></td><td>' + puM(x.paid) + '</td><td>' + (x.credit ? '<span class="wr-tag neg">' + puM(x.credit) + '</span>' : '0.00')
+          + (x.dues && x.dues.length ? '<br><span class="pu-at"><i class="fas fa-calendar-alt"></i> ' + x.dues.length + ' دفعات — آخرها ' + esc(x.dues[x.dues.length - 1].date) + '</span>' : '') + '</td>'
           + '<td>' + (x.paid ? esc(PU_METHOD[x.method] || x.method) + (x.custodian ? '<br><span class="pu-at">' + esc(x.custodian) + '</span>' : '') : '—') + '</td><td>' + esc(x.user) + '</td>'
           + '<td style="white-space:nowrap;">' + (canE ? '<button class="cx-edit" title="تعديل" onclick="puEditInv(\'' + esc(x.num) + '\')"><i class="fas fa-pen"></i></button>' : '')
           + (canD ? '<button class="cx-del" title="حذف" onclick="puDelInv(\'' + esc(x.num) + '\')"><i class="fas fa-trash"></i></button>' : '') + '</td></tr>').join('')
@@ -12946,49 +13139,99 @@ loadData(true);
           + card('fa-shopping-cart', 'إجمالي المشتريات', puM(T('total')), 'بعد الخصم') + card('fa-money-bill-wave', 'المدفوع', puM(T('paid')), 'خرج من النقدية مع الفواتير')
           + card('fa-hourglass-half', 'الآجل', puM(T('credit')), 'اتضاف على حساب الموردين', 'pu-card-debt');
       }
-      // المخزون
+      // المخزون + التحليل
       if (PU.tab === 'Stk') {
-        const showOff = document.getElementById('puShowOff').checked, low = document.getElementById('puLowOnly').checked;
-        const isLow = x => x.minQty !== '' && x.minQty !== null && x.qty <= Number(x.minQty);
-        let items = PU.data.items.map(x => Object.assign({}, x, { adj: Math.round((x.adjIn - x.adjOut) * 1000) / 1000 }))
-          .filter(x => (showOff || x.active) && (!PU.stkType || x.type === PU.stkType) && (!low || isLow(x)) && (!q || (x.name + ' ' + x.id + ' ' + x.service).toLowerCase().indexOf(q) !== -1));
+        const showOff = document.getElementById('puShowOff').checked, low = document.getElementById('puLowOnly').checked, cat = document.getElementById('puStkCat').value;
+        let items = PU.data.items.map(x => Object.assign({}, x, { pOut: Math.round((x.pConsumed + x.pIssued - x.pAdj) * 1000) / 1000, pVal: Math.round((x.pConsumed + x.pIssued) * x.avgCost * 100) / 100 }))
+          .filter(x => (showOff || x.active) && (!PU.stkType || x.type === PU.stkType) && (!cat || x.category === cat) && (!low || isLow(x)) && has(x.name + ' ' + x.code + ' ' + x.id + ' ' + x.category));
         items = puSorted('puStkTable', items);
         const cAdd = puCan('Stock', 'add'), cEdit = puCan('Stock', 'edit');
+        const unitsTxt = x => x.units.length > 1 ? '<br><span class="pu-at">' + x.units.slice(1).map(u => esc(u.name) + ' = ' + puQ(u.f)).join(' · ') + '</span>' : '';
         document.getElementById('puStkBody').innerHTML = items.length ? items.map(x => '<tr class="' + (isLow(x) ? 'pu-low' : '') + (x.active ? '' : ' pu-off') + '">'
-          + '<td>' + esc(x.id) + '</td><td><b>' + esc(x.name) + '</b>' + (x.service ? '<br><span class="pu-at"><i class="fas fa-link"></i> ' + esc(x.service) + ' (من ' + esc(x.startDate) + ')</span>' : '') + (x.active ? '' : ' <span class="wr-tag">موقوف</span>') + '</td>'
-          + '<td><span class="wr-tag' + (x.type === 'Material' ? ' pos' : '') + '">' + esc(PU_TYPE[x.type] || x.type) + '</span></td><td>' + esc(x.unit) + '</td>'
-          + '<td>' + puQ(x.opening) + '</td><td>' + puQ(x.purchased) + '</td><td>' + puQ(x.sold) + '</td><td>' + puQ(x.issued) + '</td><td>' + (x.adj ? (x.adj > 0 ? '+' : '') + puQ(x.adj) : '0') + '</td>'
+          + '<td><b>' + esc(x.code) + '</b></td><td><b>' + esc(x.name) + '</b>' + (x.active ? '' : ' <span class="wr-tag">موقوف</span>') + (x.notes ? '<br><span class="pu-at">' + esc(x.notes) + '</span>' : '') + '</td>'
+          + '<td>' + esc(x.category || '—') + '</td><td><span class="wr-tag' + (x.type === 'Material' ? ' pos' : '') + '">' + esc(PU_TYPE[x.type] || x.type) + '</span></td>'
+          + '<td>' + esc(x.unit) + unitsTxt(x) + '</td>'
           + '<td class="pu-qty"><b>' + puQ(x.qty) + '</b>' + (isLow(x) ? ' <i class="fas fa-exclamation-triangle" title="تحت حد الطلب (' + puQ(x.minQty) + ')"></i>' : '') + '</td>'
-          + '<td>' + puM(x.avgCost) + '</td><td>' + puM(x.value) + '</td>'
-          + '<td style="white-space:nowrap;">' + (cAdd ? '<button class="pu-act" onclick="puMoveModal(\'' + esc(x.id) + '\',\'Issue\')" title="صرف"><i class="fas fa-sign-out-alt"></i> صرف</button><button class="pu-act" onclick="puMoveModal(\'' + esc(x.id) + '\',\'Adjust\')" title="تسوية جرد"><i class="fas fa-balance-scale"></i></button>' : '')
-          + '<button class="pu-act" onclick="puLedger(\'' + esc(x.id) + '\')" title="حركة الصنف"><i class="fas fa-list"></i></button>'
+          + '<td>' + (x.minQty === '' ? '—' : puQ(x.minQty)) + '</td><td>' + puM(x.avgCost) + '</td><td>' + puM(x.value) + '</td>'
+          + '<td>' + (x.pPurchased ? puQ(x.pPurchased) : '—') + '</td><td>' + (x.pConsumed ? puQ(x.pConsumed) : '—') + '</td><td>' + (x.pIssued || x.pAdj ? puQ(x.pIssued - x.pAdj) : '—') + '</td>'
+          + '<td>' + (x.cover === '' ? '<span class="pu-at">—</span>' : '<span class="wr-tag' + (x.cover < 7 ? ' neg' : x.cover < 30 ? '' : ' pos') + '">' + x.cover + ' يوم</span>') + '</td>'
+          + '<td style="white-space:nowrap;">' + (cAdd ? '<button class="pu-act" onclick="puMoveModal(\'' + esc(x.id) + '\',\'Issue\')" title="صرف يدوي"><i class="fas fa-sign-out-alt"></i> صرف</button><button class="pu-act" onclick="puMoveModal(\'' + esc(x.id) + '\',\'Adjust\')" title="تسوية جرد"><i class="fas fa-balance-scale"></i> تسوية</button>' : '')
+          + '<button class="pu-act" onclick="puLedger(\'' + esc(x.id) + '\')" title="حركة المادة"><i class="fas fa-list"></i></button>'
           + (cEdit ? '<button class="cx-edit" onclick="puItemModal(\'' + esc(x.id) + '\')" title="تعديل"><i class="fas fa-pen"></i></button>' : '') + '</td></tr>').join('')
-          : empty(13, PU.data.items.length ? 'مفيش أصناف بالفلتر ده' : 'لسه مفيش أصناف — ضيف أول صنف من "صنف جديد"');
+          : empty(14, PU.data.items.length ? 'مفيش مواد بالفلتر ده' : 'لسه مفيش مواد — ضيف أول مادة من "مادة جديدة"');
         const val = items.reduce((a, x) => a + x.value, 0);
-        document.getElementById('puStkFoot').innerHTML = items.length ? '<tr><td colspan="11">الإجمالي (' + items.length + ' صنف)</td><td>' + puM(val) + '</td><td></td></tr>' : '';
+        document.getElementById('puStkFoot').innerHTML = items.length ? '<tr><td colspan="8">الإجمالي (' + items.length + ' مادة)</td><td>' + puM(val) + '</td><td colspan="5"></td></tr>' : '';
         const all = PU.data.items.filter(x => x.active);
-        document.getElementById('puStkCards').innerHTML = card('fa-boxes', 'عدد الأصناف', all.length, all.filter(x => x.type === 'Product').length + ' منتج · ' + all.filter(x => x.type === 'Material').length + ' خامة')
+        const pCons = all.reduce((a, x) => a + x.pConsumed * x.avgCost, 0), pPur = all.reduce((a, x) => a + x.pPurchased * x.avgCost, 0);
+        document.getElementById('puStkCards').innerHTML = card('fa-boxes', 'عدد المواد', all.length, all.filter(x => x.type === 'Material').length + ' مادة خام · ' + all.filter(x => x.type === 'Product').length + ' منتج')
           + card('fa-coins', 'قيمة المخزون', puM(all.reduce((a, x) => a + x.value, 0)), 'بمتوسط التكلفة')
+          + card('fa-user-check', 'استهلاك الجلسات', puM(pCons), 'في الفترة — من بطاقات العملاء')
+          + card('fa-cart-arrow-down', 'مشتريات الفترة', puM(pPur), 'بمتوسط التكلفة')
           + card('fa-exclamation-triangle', 'تحت حد الطلب', all.filter(isLow).length, 'محتاجة طلب جديد', all.some(isLow) ? 'pu-card-debt' : '')
-          + card('fa-minus-circle', 'رصيد بالسالب', all.filter(x => x.qty < 0).length, 'مبيعات أو صرف أكتر من الموجود', all.some(x => x.qty < 0) ? 'pu-card-debt' : '');
+          + card('fa-minus-circle', 'رصيد بالسالب', all.filter(x => x.qty < 0).length, 'صرف أكتر من الموجود — راجع المشتريات أو اعمل تسوية', all.some(x => x.qty < 0) ? 'pu-card-debt' : '');
+        // التحليل: أكتر استهلاك في الفترة · محتاجة طلب · راكدة
+        const top = all.filter(x => x.pConsumed + x.pIssued > 0).map(x => Object.assign({}, x, { v: (x.pConsumed + x.pIssued) * x.avgCost })).sort((a, b) => b.v - a.v).slice(0, 8);
+        const totV = top.reduce((a, x) => a + x.v, 0) || 1;
+        const need = all.filter(x => isLow(x) || (x.cover !== '' && x.cover < 14)).sort((a, b) => (a.cover === '' ? 999 : a.cover) - (b.cover === '' ? 999 : b.cover));
+        const lim = wrYmd(new Date(Date.now() - 60 * 86400000));
+        const slow = all.filter(x => x.qty > 0 && (!x.lastMove || x.lastMove < lim)).sort((a, b) => b.value - a.value).slice(0, 8);
+        const box = (title, icon, rows, emptyT) => '<div class="pu-ana-box"><h4><i class="fas ' + icon + '"></i> ' + title + '</h4>' + (rows.length ? '<table>' + rows.join('') + '</table>' : '<div class="pu-at" style="padding:10px 0;">' + emptyT + '</div>') + '</div>';
+        document.getElementById('puStkAna').innerHTML = box('أكتر مواد اتصرفت في الفترة', 'fa-fire', top.map(x => '<tr><td>' + esc(x.name) + '</td><td>' + puQ(x.pConsumed + x.pIssued) + ' ' + esc(x.unit) + '</td><td><b>' + puM(x.v) + '</b></td><td><div class="pu-bar"><span style="width:' + Math.round(x.v / totV * 100) + '%"></span></div></td></tr>'), 'مفيش صرف في الفترة دي')
+          + box('محتاجة طلب', 'fa-shopping-basket', need.map(x => '<tr><td>' + esc(x.name) + '</td><td>' + puQ(x.qty) + ' ' + esc(x.unit) + '</td><td>' + (x.minQty !== '' ? 'الحد ' + puQ(x.minQty) : '') + '</td><td>' + (x.cover !== '' ? 'يكفي ' + x.cover + ' يوم' : '') + '</td></tr>'), 'كله فوق حد الطلب')
+          + box('راكدة (مفيش حركة من 60 يوم)', 'fa-snowflake', slow.map(x => '<tr><td>' + esc(x.name) + '</td><td>' + puQ(x.qty) + ' ' + esc(x.unit) + '</td><td><b>' + puM(x.value) + '</b></td><td>' + esc(x.lastMove || 'مفيش') + '</td></tr>'), 'مفيش مواد راكدة');
+      }
+      // حركة المخزون
+      if (PU.tab === 'Mov') {
+        const ty = document.getElementById('puMovType').value, iid = document.getElementById('puMovItem').value;
+        let mv = PU.data.moves.filter(m => (!ty || m.type === ty) && (!iid || m.itemId === iid) && has([m.item, m.code, m.ref, m.client, m.service, m.text, m.to, m.user].join(' ')));
+        mv = puSorted('puMovTable', mv);
+        const cDel = puCan('Stock', 'delete');
+        const refTxt = m => m.type === 'Purchase' ? 'فاتورة ' + m.ref : m.type === 'Card' ? 'جلسة ' + m.ref : m.ref;
+        document.getElementById('puMovBody').innerHTML = mv.length ? mv.map(m => '<tr><td style="white-space:nowrap;">' + esc(m.date) + '</td><td><b>' + esc(m.item) + '</b><br><span class="pu-at">' + esc(m.code) + '</span></td>'
+          + '<td><span class="wr-tag' + (m.qout ? ' neg' : ' pos') + '">' + esc(PU_MOVE[m.type] || m.type) + '</span></td>'
+          + '<td>' + (m.qin ? puQ(m.qin) : '') + '</td><td>' + (m.qout ? puQ(m.qout) : '') + '</td><td>' + esc(m.unit) + '</td><td>' + puM(m.cost) + '</td>'
+          + '<td>' + esc(refTxt(m)) + '</td><td>' + esc([m.client, m.service].filter(Boolean).join(' — ') || m.to || '') + '</td><td class="pu-at">' + esc(m.text || '') + '</td><td>' + esc(m.user || '') + '</td>'
+          + '<td>' + (cDel && m.moveId ? '<button class="cx-del" title="حذف الحركة" onclick="puDelMove(\'' + esc(m.moveId) + '\')"><i class="fas fa-trash"></i></button>' : '') + '</td></tr>').join('')
+          : empty(12, 'مفيش حركات بالفلتر ده في الفترة');
+        const V = t => mv.filter(m => m.type === t).reduce((a, m) => a + m.cost, 0);
+        document.getElementById('puMovFoot').innerHTML = mv.length ? '<tr><td colspan="6">الإجمالي (' + mv.length + ' حركة)</td><td>' + puM(mv.reduce((a, m) => a + m.cost, 0)) + '</td><td colspan="5"></td></tr>' : '';
+        document.getElementById('puMovCards').innerHTML = card('fa-cart-arrow-down', 'مشتريات', puM(V('Purchase')), mv.filter(m => m.type === 'Purchase').length + ' حركة')
+          + card('fa-user-check', 'صرف الجلسات', puM(V('Card')), mv.filter(m => m.type === 'Card').length + ' حركة — من بطاقات العملاء')
+          + card('fa-sign-out-alt', 'صرف يدوي', puM(V('Issue')), mv.filter(m => m.type === 'Issue').length + ' حركة')
+          + card('fa-balance-scale', 'تسويات', mv.filter(m => m.type === 'Adjust').length, 'زيادة ' + puM(mv.filter(m => m.type === 'Adjust' && m.qin).reduce((a, m) => a + m.cost, 0)) + ' · عجز ' + puM(mv.filter(m => m.type === 'Adjust' && m.qout).reduce((a, m) => a + m.cost, 0)));
+      }
+      // مكونات الأصناف
+      if (PU.tab === 'Rec') {
+        const svc = {}; PU.data.services.forEach(s => { svc[s.id] = s; });
+        let rec = PU.data.recipes.map(r => Object.assign({}, r, { cat: (svc[r.serviceId] || {}).cat || '', track: (svc[r.serviceId] || {}).track || '', unitName: (svc[r.serviceId] || {}).unit || 'وحدة' }))
+          .filter(r => has(r.service + ' ' + r.cat + ' ' + r.lines.map(l => l.material).join(' ')));
+        rec = puSorted('puRecTable', rec);
+        const cE = puCan('Stock', 'edit');
+        document.getElementById('puRecBody').innerHTML = rec.length ? rec.map(r => '<tr><td><b>' + esc(r.service) + '</b>' + (r.track ? '' : '<br><span class="wr-tag neg" title="الصنف ده مش بيتسجل في بطاقة العميل — فعّل المتابعة من إدارة الخدمات عشان يتخصم"><i class="fas fa-exclamation-triangle"></i> مش بيتسجل في البطاقة</span>') + '</td>'
+          + '<td>' + esc(r.cat || '—') + '</td><td>' + (r.basis === 'Unit' ? 'لكل ' + esc(r.unitName) : 'لكل جلسة') + '</td>'
+          + '<td class="pu-lines-txt">' + r.lines.map(l => esc(l.material) + ' <span class="pu-x">' + puQ(l.qty) + ' ' + esc(l.unit) + '</span>' + (l.factor !== 1 ? ' <span class="pu-at">(' + puQ(l.baseQty) + ' ' + esc(l.baseUnit) + ')</span>' : '')).join('<br>') + '</td>'
+          + '<td><b>' + puM(r.cost) + '</b></td><td>' + esc(r.from || '—') + '</td>'
+          + '<td style="white-space:nowrap;">' + (cE ? '<button class="cx-edit" title="تعديل" onclick="puRecModal(\'' + esc(r.serviceId) + '\')"><i class="fas fa-pen"></i></button><button class="cx-del" title="حذف المكونات" onclick="puDelRec(\'' + esc(r.serviceId) + '\')"><i class="fas fa-trash"></i></button>' : '') + '</td></tr>').join('')
+          : empty(7, PU.data.recipes.length ? 'مفيش أصناف بالبحث ده' : 'لسه مفيش أصناف ليها مكونات — اضغط "مكونات لصنف" وحدد المواد اللي الصنف بيستهلكها');
       }
       // الموردين
       if (PU.tab === 'Sup') {
         const due = document.getElementById('puSupDue').checked;
-        let sups = PU.data.suppliers.filter(x => (x.active || x.balance) && (!due || Math.abs(x.balance) > 0.005) && (!q || (x.name + ' ' + x.phone + ' ' + x.id + ' ' + x.category).toLowerCase().indexOf(q) !== -1));
+        let sups = PU.data.suppliers.filter(x => (x.active || x.balance) && (!due || Math.abs(x.balance) > 0.005) && has(x.name + ' ' + x.phone + ' ' + x.id + ' ' + x.category));
         sups = puSorted('puSupTable', sups);
         const cAdd = puCan('Suppliers', 'add'), cEdit = puCan('Suppliers', 'edit');
         document.getElementById('puSupBody').innerHTML = sups.length ? sups.map(x => '<tr' + (x.active ? '' : ' class="pu-off"') + '>'
           + '<td>' + esc(x.id) + '</td><td><b>' + esc(x.name) + '</b>' + (x.notes ? '<br><span class="pu-at">' + esc(x.notes) + '</span>' : '') + '</td><td>' + esc(x.phone || '—') + '</td><td>' + esc(x.category || '—') + '</td>'
           + '<td>' + puM(x.opening) + '</td><td>' + puM(x.purchases) + '</td><td>' + puM(x.paid) + '</td>'
-          + '<td>' + (x.balance > 0.005 ? '<span class="wr-tag neg">' + puM(x.balance) + '</span>' : x.balance < -0.005 ? '<span class="wr-tag pos">' + puM(x.balance) + '</span>' : '0.00') + '</td><td>' + esc(x.last || '—') + '</td>'
+          + '<td>' + (x.balance > 0.005 ? '<span class="wr-tag neg">' + puM(x.balance) + '</span>' : x.balance < -0.005 ? '<span class="wr-tag pos">' + puM(x.balance) + '</span>' : '0.00') + '</td>'
+          + '<td>' + (x.overdue > 0.005 ? '<span class="wr-tag neg">' + puM(x.overdue) + '</span>' : '—') + '</td><td>' + esc(x.nextDue || '—') + '</td><td>' + esc(x.last || '—') + '</td>'
           + '<td style="white-space:nowrap;">' + (cAdd ? '<button class="pu-act" onclick="puPayModal(\'' + esc(x.id) + '\')"><i class="fas fa-hand-holding-usd"></i> سداد</button>' : '')
           + '<button class="pu-act" onclick="puStmt(\'' + esc(x.id) + '\')" title="كشف حساب"><i class="fas fa-file-alt"></i> كشف</button>'
           + (cEdit ? '<button class="cx-edit" onclick="puSupModal(\'' + esc(x.id) + '\')" title="تعديل"><i class="fas fa-pen"></i></button>' : '') + '</td></tr>').join('')
-          : empty(10, PU.data.suppliers.length ? 'مفيش موردين بالفلتر ده' : 'لسه مفيش موردين — ضيف أول مورد من "مورد جديد"');
+          : empty(12, PU.data.suppliers.length ? 'مفيش موردين بالفلتر ده' : 'لسه مفيش موردين — ضيف أول مورد من "مورد جديد"');
         const S = k => sups.reduce((a, x) => a + (Number(x[k]) || 0), 0);
-        document.getElementById('puSupFoot').innerHTML = sups.length ? '<tr><td colspan="4">الإجمالي (' + sups.length + ' مورد)</td><td>' + puM(S('opening')) + '</td><td>' + puM(S('purchases')) + '</td><td>' + puM(S('paid')) + '</td><td>' + puM(S('balance')) + '</td><td colspan="2"></td></tr>' : '';
-        let pays = PU.data.payments.filter(x => !q || (x.supplier + ' ' + x.notes + ' ' + x.id).toLowerCase().indexOf(q) !== -1);
+        document.getElementById('puSupFoot').innerHTML = sups.length ? '<tr><td colspan="4">الإجمالي (' + sups.length + ' مورد)</td><td>' + puM(S('opening')) + '</td><td>' + puM(S('purchases')) + '</td><td>' + puM(S('paid')) + '</td><td>' + puM(S('balance')) + '</td><td>' + puM(S('overdue')) + '</td><td colspan="3"></td></tr>' : '';
+        const pays = PU.data.payments.filter(x => has(x.supplier + ' ' + x.notes + ' ' + x.id));
         const cDel = puCan('Suppliers', 'delete');
         document.getElementById('puPayBody').innerHTML = pays.length ? pays.map(x => '<tr><td>' + esc(x.id) + '</td><td style="white-space:nowrap;">' + esc(x.date) + '</td><td>' + esc(x.supplier) + '</td><td><b>' + puM(x.amount) + '</b></td>'
           + '<td>' + esc(PU_METHOD[x.method] || x.method) + '</td><td>' + esc(x.custodian || '—') + '</td><td>' + esc(x.notes || '') + '</td><td>' + esc(x.user) + '</td>'
@@ -12998,7 +13241,33 @@ loadData(true);
         const allS = PU.data.suppliers;
         document.getElementById('puSupCards').innerHTML = card('fa-people-carry', 'عدد الموردين', allS.filter(x => x.active).length, '')
           + card('fa-hourglass-half', 'المستحق للموردين', puM(allS.reduce((a, x) => a + Math.max(0, x.balance), 0)), allS.filter(x => x.balance > 0.005).length + ' مورد ليهم فلوس', 'pu-card-debt')
+          + card('fa-exclamation-circle', 'متأخر عن ميعاده', puM(allS.reduce((a, x) => a + (x.overdue || 0), 0)), 'شوف تاب الاستحقاقات', allS.some(x => x.overdue > 0.005) ? 'pu-card-debt' : '')
           + card('fa-money-check-alt', 'السداد في الفترة', puM(PU.data.payments.reduce((a, x) => a + x.amount, 0)), PU.data.payments.length + ' عملية');
+      }
+      // الاستحقاقات
+      if (PU.tab === 'Due') {
+        const st = PU.dueSt, sid = document.getElementById('puDueSup').value;
+        const okSt = d => st === 'all' || (st === 'open' ? d.status !== 'Paid' : st === 'soon' ? (d.status === 'Today' || d.status === 'Soon') : d.status === st);
+        let dues = PU.data.dues.filter(d => okSt(d) && (!sid || d.supplierId === sid) && has(d.supplier + ' ' + d.num + ' ' + d.supInv + ' ' + d.notes));
+        if (!PU.sort.puDueTable || !PU.sort.puDueTable.k) dues = dues.slice().sort((a, b) => (a.due || '').localeCompare(b.due || ''));
+        dues = puSorted('puDueTable', dues);
+        const cAdd = puCan('Suppliers', 'add');
+        const stTag = d => '<span class="wr-tag' + (d.status === 'Overdue' ? ' neg' : d.status === 'Paid' ? ' pos' : '') + '">' + PU_DUE[d.status] + '</span>'
+          + (d.status !== 'Paid' && d.days !== '' && d.days !== 0 ? '<br><span class="pu-at">' + (d.days < 0 ? 'متأخر ' + (-d.days) + ' يوم' : 'باقي ' + d.days + ' يوم') + '</span>' : '');
+        document.getElementById('puDueBody').innerHTML = dues.length ? dues.map(d => '<tr class="' + (d.status === 'Overdue' ? 'pu-low' : '') + '"><td><b>' + esc(d.supplier) + '</b></td>'
+          + '<td>' + (d.num ? 'فاتورة ' + esc(d.num) + (d.supInv ? '<br><span class="pu-at">رقم المورد ' + esc(d.supInv) + '</span>' : '') : '—') + '</td><td>' + esc(d.invDate || '—') + '</td>'
+          + '<td style="white-space:nowrap;"><b>' + esc(d.due || 'من الأول') + '</b></td><td>' + esc(d.notes || '') + '</td>'
+          + '<td>' + puM(d.amount) + '</td><td>' + puM(d.paid) + '</td><td><b>' + puM(d.remaining) + '</b></td><td>' + stTag(d) + '</td>'
+          + '<td>' + (cAdd && d.remaining > 0.005 ? '<button class="pu-act" onclick="puPayModal(\'' + esc(d.supplierId) + '\',' + d.remaining + ')"><i class="fas fa-hand-holding-usd"></i> سداد</button>' : '') + '</td></tr>').join('')
+          : empty(10, PU.data.dues.length ? 'مفيش استحقاقات بالفلتر ده' : 'مفيش مبالغ مستحقة للموردين');
+        const R = f => dues.filter(f).reduce((a, d) => a + d.remaining, 0);
+        document.getElementById('puDueFoot').innerHTML = dues.length ? '<tr><td colspan="5">الإجمالي (' + dues.length + ')</td><td>' + puM(dues.reduce((a, d) => a + d.amount, 0)) + '</td><td>' + puM(dues.reduce((a, d) => a + d.paid, 0)) + '</td><td>' + puM(R(() => true)) + '</td><td colspan="2"></td></tr>' : '';
+        const A = PU.data.dues.filter(d => !sid || d.supplierId === sid), AR = f => A.filter(f).reduce((a, d) => a + d.remaining, 0);
+        const m30 = wrYmd(new Date(Date.now() + 30 * 86400000));
+        document.getElementById('puDueCards').innerHTML = card('fa-hourglass-half', 'إجمالي المتبقي', puM(AR(d => d.status !== 'Paid')), A.filter(d => d.status !== 'Paid').length + ' استحقاق', 'pu-card-debt')
+          + card('fa-exclamation-circle', 'متأخر', puM(AR(d => d.status === 'Overdue')), A.filter(d => d.status === 'Overdue').length + ' استحقاق عدى ميعاده', AR(d => d.status === 'Overdue') > 0 ? 'pu-card-debt' : '')
+          + card('fa-calendar-day', 'النهارده وخلال أسبوع', puM(AR(d => d.status === 'Today' || d.status === 'Soon')), '')
+          + card('fa-calendar-alt', 'خلال 30 يوم', puM(AR(d => d.status !== 'Paid' && d.status !== 'Overdue' && d.due <= m30)), 'من غير المتأخر');
       }
     }
     function puStkType(t) {
@@ -13006,68 +13275,91 @@ loadData(true);
       document.querySelectorAll('#puTabStk .period-btn[data-t]').forEach(b => b.classList.toggle('active', b.dataset.t === t));
       puRender();
     }
+    function puDueSt(s) {
+      PU.dueSt = s;
+      document.querySelectorAll('#puTabDue .period-btn[data-s]').forEach(b => b.classList.toggle('active', b.dataset.s === s));
+      puRender();
+    }
 
-    // ── صنف مخزون
+    // ── مادة / منتج
+    function piUnitRow(u) {
+      const tr = document.createElement('div');
+      tr.className = 'pi-urow';
+      tr.innerHTML = '<input type="text" class="pi-uname" placeholder="اسم الوحدة (علبة / زجاجة / كرتونة)"><span>فيها</span><input type="number" class="pi-uf" step="any" min="0" placeholder="0"><span class="pi-ub"></span>'
+        + '<button type="button" class="cx-del" title="مسح" onclick="this.parentNode.remove();piUnitsChg()"><i class="fas fa-times"></i></button>';
+      tr.querySelectorAll('input').forEach(i => i.addEventListener('input', piUnitsChg));
+      document.getElementById('piUnitsBox').appendChild(tr);
+      if (u) { tr.querySelector('.pi-uname').value = u.name; tr.querySelector('.pi-uf').value = u.f; }
+      piUnitsChg();
+    }
+    function piUnitsData() { return [...document.querySelectorAll('#piUnitsBox .pi-urow')].map(r => ({ name: r.querySelector('.pi-uname').value.trim(), factor: parseFloat(r.querySelector('.pi-uf').value) || 0 })).filter(u => u.name || u.factor); }
+    function piUnitsChg() {
+      const base = document.getElementById('piUnit').value.trim() || 'وحدة';
+      document.querySelectorAll('#piUnitsBox .pi-ub').forEach(s => { s.textContent = base; });
+      const sel = document.getElementById('piOpenUnit'), v = sel.value;
+      sel.innerHTML = '<option value="">' + esc(base) + '</option>' + piUnitsData().filter(u => u.name).map(u => '<option value="' + esc(u.name) + '">' + esc(u.name) + '</option>').join('');
+      sel.value = [...sel.options].some(o => o.value === v) ? v : '';
+      document.getElementById('piOpenCostLbl').textContent = 'تكلفة الـ ' + (sel.value || base);
+    }
     function puItemModal(id, quick) {
       if (!PU.data) return;
       const x = id ? puItem(id) : null;
-      PU.itemEdit = x; PU.quick = !!quick;
-      document.getElementById('piTitle').textContent = x ? 'تعديل صنف: ' + x.name : 'صنف مخزون جديد';
+      PU.itemEdit = x; PU.quick = quick || false;
+      document.getElementById('piTitle').textContent = x ? 'تعديل مادة: ' + x.name : 'مادة جديدة';
+      document.getElementById('piCode').value = x && x.code !== x.id ? x.code : '';
+      document.getElementById('piCode').placeholder = x ? x.id : 'اختياري — لو سبته فاضي بياخد كود تلقائي';
       document.getElementById('piName').value = x ? x.name : '';
-      document.getElementById('piType').value = x ? x.type : 'Product';
+      document.getElementById('piType').value = x ? x.type : 'Material';
+      document.getElementById('piCat').value = x ? x.category : '';
       document.getElementById('piUnit').value = x ? x.unit : '';
-      document.getElementById('piStart').value = x ? x.startDate : puToday();
+      document.getElementById('piUnitsBox').innerHTML = '';
+      if (x) x.units.slice(1).forEach(u => piUnitRow(u));
       document.getElementById('piMin').value = x && x.minQty !== '' ? x.minQty : '';
       document.getElementById('piNotes').value = x ? x.notes : '';
       document.getElementById('piActive').checked = x ? x.active : true;
       document.getElementById('piActiveWrap').style.display = x ? '' : 'none';
       document.getElementById('piOpenWrap').style.display = x ? 'none' : '';
-      document.getElementById('piOpenQty').value = ''; document.getElementById('piOpenCost').value = '';
-      const used = {}; PU.data.items.forEach(i => { if (i.serviceId && (!x || i.id !== x.id)) used[i.serviceId] = i.name; });
-      const svcs = PU.data.services.slice().sort((a, b) => (/منتجات|products/i.test(b.cat) ? 1 : 0) - (/منتجات|products/i.test(a.cat) ? 1 : 0) || a.name.localeCompare(b.name, 'ar'));
-      document.getElementById('piSvc').innerHTML = '<option value="">— مش مربوط (مبيتخصمش مع البيع) —</option>' + svcs.map(s => '<option value="' + esc(s.id) + '"' + (used[s.id] ? ' disabled' : '') + '>' + esc(s.name) + (s.cat ? ' — ' + esc(s.cat) : '') + (used[s.id] ? ' (مربوط بـ ' + esc(used[s.id]) + ')' : '') + '</option>').join('');
-      document.getElementById('piSvc').value = x ? x.serviceId : '';
-      piTypeChg();
+      document.getElementById('piOpenQty').value = ''; document.getElementById('piOpenCost').value = ''; document.getElementById('piOpenDate').value = puToday();
+      piUnitsChg();
       showErr('piError', '');
       openModal('puItemModal');
-      setTimeout(() => document.getElementById('piName').focus(), 80);
-    }
-    function piTypeChg() {
-      const prod = document.getElementById('piType').value === 'Product';
-      document.getElementById('piSvcWrap').style.display = prod ? '' : 'none';
-      document.getElementById('piStart').closest('.cx-field').style.visibility = prod ? '' : 'hidden';
+      setTimeout(() => document.getElementById(x ? 'piName' : 'piCode').focus(), 80);
     }
     async function piSave() {
       const x = PU.itemEdit;
-      const prod = document.getElementById('piType').value === 'Product';
-      const data = { id: x ? x.id : '', name: document.getElementById('piName').value.trim(), type: document.getElementById('piType').value,
-        unit: document.getElementById('piUnit').value.trim(), serviceId: prod ? document.getElementById('piSvc').value : '',
-        startDate: document.getElementById('piStart').value, minQty: document.getElementById('piMin').value, notes: document.getElementById('piNotes').value.trim(),
-        active: document.getElementById('piActive').checked, openingQty: document.getElementById('piOpenQty').value, openingCost: document.getElementById('piOpenCost').value };
-      if (!data.name) return showErr('piError', 'اكتب اسم الصنف.');
-      if (x && data.serviceId !== x.serviceId && x.serviceId && !confirm('تغيير الربط بالمبيعات هيغيّر الرصيد المحسوب للصنف. تكمل؟')) return;
+      const data = { id: x ? x.id : '', code: document.getElementById('piCode').value.trim(), name: document.getElementById('piName').value.trim(), type: document.getElementById('piType').value,
+        category: document.getElementById('piCat').value.trim(), unit: document.getElementById('piUnit').value.trim(), units: piUnitsData(),
+        minQty: document.getElementById('piMin').value, notes: document.getElementById('piNotes').value.trim(), active: document.getElementById('piActive').checked,
+        openingQty: document.getElementById('piOpenQty').value, openingUnit: document.getElementById('piOpenUnit').value, openingCost: document.getElementById('piOpenCost').value,
+        openingDate: document.getElementById('piOpenDate').value };
+      if (!data.name) return showErr('piError', 'اكتب اسم المادة.');
+      if (!data.unit) return showErr('piError', 'اكتب الوحدة الأساسية (اللي الرصيد بيتحسب بيها).');
+      const badU = data.units.find(u => !u.name || !(u.factor > 0));
+      if (badU) return showErr('piError', 'كل وحدة شراء محتاجة اسم وكام ' + data.unit + ' فيها.');
       const r = await puPost({ action: 'saveStockItem', data: data }, document.getElementById('piSave'), 'piError');
       if (!r) return;
       closeModal('puItemModal');
       toast(r.message || 'تم الحفظ');
       puApply(r);
-      if (PU.quick && r.id) {   // من فورم الفاتورة: الصنف الجديد بينزل في أول سطر فاضي
+      if (PU.quick === 'rec' && r.id) { let sel = [...document.querySelectorAll('#prLines select.pr-mat')].find(s => !s.value); if (!sel) sel = prAddLine().querySelector('.pr-mat'); prFillMats(); sel.value = r.id; prMatChg(sel); return; }
+      if (PU.quick && r.id) {   // من فورم الفاتورة: المادة الجديدة بتنزل في أول سطر فاضي
         let sel = [...document.querySelectorAll('#pfLines select.pf-item')].find(s => !s.value);
         if (!sel) sel = pfAddLine().querySelector('.pf-item');
         sel.value = r.id; pfItemChg(sel);
       }
     }
 
-    // ── صرف / تسوية
+    // ── صرف يدوي / تسوية
     function puMoveModal(id, kind) {
       const x = puItem(id);
       if (!x) return;
       PU.move = { id: id, kind: kind };
-      document.getElementById('pmTitle').innerHTML = kind === 'Issue' ? '<i class="fas fa-sign-out-alt"></i> صرف من المخزون' : '<i class="fas fa-balance-scale"></i> تسوية جرد';
+      document.getElementById('pmTitle').innerHTML = kind === 'Issue' ? '<i class="fas fa-sign-out-alt"></i> صرف يدوي من المخزون' : '<i class="fas fa-balance-scale"></i> تسوية جرد';
       document.getElementById('pmInfo').innerHTML = '<b>' + esc(x.name) + '</b> — الرصيد الحالي: <b>' + puQ(x.qty) + ' ' + esc(x.unit) + '</b>'
-        + (kind === 'Adjust' ? '<br>اكتب الفرق: بالموجب لو لقيت زيادة، وبالسالب لو فيه عجز (مثال: -2)' : '');
+        + (kind === 'Adjust' ? '<br>اكتب الفرق: بالموجب لو لقيت زيادة، وبالسالب لو فيه عجز (مثال: -2)' : '<br><span class="pu-at">الجلسات اللي ليها مكونات بتتخصم لوحدها لما تتأكد في البطاقات — الصرف اليدوي للحاجات التانية بس.</span>');
       document.getElementById('pmDate').value = puToday();
       document.getElementById('pmQty').value = '';
+      document.getElementById('pmUnit').innerHTML = puUnitOptions(x, x.unit);
       document.getElementById('pmQtyLbl').textContent = kind === 'Issue' ? 'الكمية المنصرفة' : 'فرق الجرد (+ / −)';
       document.getElementById('pmToWrap').style.display = kind === 'Issue' ? '' : 'none';
       document.getElementById('pmTo').value = '';
@@ -13085,7 +13377,7 @@ loadData(true);
       if (!q) return showErr('pmError', 'اكتب الكمية.');
       if (m.kind === 'Issue' && q < 0) return showErr('pmError', 'كمية الصرف لازم تبقى موجبة.');
       if (m.kind === 'Adjust' && !document.getElementById('pmNotes').value.trim()) return showErr('pmError', 'اكتب سبب التسوية.');
-      const r = await puPost({ action: 'stockMove', data: { itemId: m.id, kind: m.kind, qty: q, date: document.getElementById('pmDate').value,
+      const r = await puPost({ action: 'stockMove', data: { itemId: m.id, kind: m.kind, qty: q, unit: document.getElementById('pmUnit').value, date: document.getElementById('pmDate').value,
         to: document.getElementById('pmTo').value.trim(), notes: document.getElementById('pmNotes').value.trim() } }, document.getElementById('pmSave'), 'pmError');
       if (!r) return;
       closeModal('puMoveModal');
@@ -13096,7 +13388,7 @@ loadData(true);
     async function puLedger(id) {
       const x = puItem(id);
       PU.ledgerId = id;
-      document.getElementById('plTitle').innerHTML = '<i class="fas fa-list"></i> حركة الصنف: ' + esc(x ? x.name : id);
+      document.getElementById('plTitle').innerHTML = '<i class="fas fa-list"></i> حركة المادة: ' + esc(x ? x.name : id);
       document.getElementById('plInfo').innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحميل...';
       document.getElementById('plBody').innerHTML = '';
       openModal('puLedgerModal');
@@ -13104,9 +13396,9 @@ loadData(true);
         const res = await ccGet({ action: 'purchases', view: 'item', id: id });
         if (PU.ledgerId !== id) return;
         const it = res.item, cDel = puCan('Stock', 'delete');
-        document.getElementById('plInfo').innerHTML = 'الرصيد: <b>' + puQ(it.qty) + ' ' + esc(it.unit) + '</b> — متوسط التكلفة: <b>' + puM(it.avgCost) + '</b> — ' + res.ledger.length + ' حركة';
+        document.getElementById('plInfo').innerHTML = 'الكود: <b>' + esc(it.code) + '</b> — الرصيد: <b>' + puQ(it.qty) + ' ' + esc(it.unit) + '</b> — متوسط التكلفة: <b>' + puM(it.avgCost) + '</b> — ' + res.ledger.length + ' حركة';
         document.getElementById('plBody').innerHTML = res.ledger.length ? res.ledger.map(l => '<tr><td style="white-space:nowrap;">' + esc(l.date) + '</td><td><span class="wr-tag' + (l.qout ? ' neg' : ' pos') + '">' + esc(PU_MOVE[l.type] || l.type) + '</span></td>'
-          + '<td>' + esc(l.type === 'Sale' ? 'فاتورة ' + l.ref : l.type === 'Purchase' ? 'مشتريات ' + l.ref : l.ref) + '</td><td>' + esc([l.text, l.to ? 'لـ ' + l.to : '', l.user].filter(Boolean).join(' — ')) + '</td>'
+          + '<td>' + esc(l.type === 'Card' ? 'جلسة ' + l.ref : l.type === 'Purchase' ? 'مشتريات ' + l.ref : l.ref) + '</td><td>' + esc([l.client, l.service, l.text, l.to ? 'لـ ' + l.to : '', l.user].filter(Boolean).join(' — ')) + '</td>'
           + '<td>' + (l.qin ? puQ(l.qin) : '') + '</td><td>' + (l.qout ? puQ(l.qout) : '') + '</td><td><b>' + puQ(l.bal) + '</b></td>'
           + '<td>' + (cDel && l.moveId ? '<button class="cx-del" title="حذف الحركة" onclick="puDelMove(\'' + esc(l.moveId) + '\')"><i class="fas fa-trash"></i></button>' : '') + '</td></tr>').join('')
           : '<tr><td colspan="8" style="text-align:center; padding:20px; color:#999;">مفيش حركات</td></tr>';
@@ -13118,7 +13410,88 @@ loadData(true);
       if (!r) return;
       toast(r.message || 'تم الحذف');
       puApply(r);
-      puLedger(PU.ledgerId);
+      if (document.getElementById('puLedgerModal').classList.contains('active')) puLedger(PU.ledgerId);
+    }
+
+    // ── مكونات الأصناف
+    function prFillMats() {
+      document.querySelectorAll('#prLines select.pr-mat').forEach(s => { const v = s.value; s.innerHTML = puItemOptions(v); s.value = v; });
+    }
+    function prAddLine(l) {
+      const tr = document.createElement('tr');
+      tr.innerHTML = '<td><select class="pr-mat" onchange="prMatChg(this)">' + puItemOptions(l ? l.materialId : '') + '</select></td>'
+        + '<td><input type="number" class="pr-qty" step="any" min="0" placeholder="0" oninput="prCalc()"></td>'
+        + '<td><select class="pr-unit" onchange="prCalc()"></select></td><td class="pr-base pu-at"></td><td class="pr-cost"></td>'
+        + '<td><button type="button" class="cx-del" title="مسح" onclick="this.closest(\'tr\').remove();prCalc()"><i class="fas fa-times"></i></button></td>';
+      document.getElementById('prLines').appendChild(tr);
+      if (l) { tr.querySelector('.pr-mat').value = l.materialId; tr.querySelector('.pr-qty').value = l.qty; tr.querySelector('.pr-unit').innerHTML = puUnitOptions(puItem(l.materialId), l.unit); }
+      prCalc();
+      return tr;
+    }
+    function prMatChg(sel) {
+      const tr = sel.closest('tr'), it = puItem(sel.value);
+      tr.querySelector('.pr-unit').innerHTML = puUnitOptions(it, it ? it.unit : '');
+      if (it) tr.querySelector('.pr-qty').focus();
+      const rows = [...document.querySelectorAll('#prLines tr')];
+      if (it && rows[rows.length - 1] === tr) prAddLine();
+      prCalc();
+    }
+    function prCalc() {
+      let tot = 0;
+      [...document.querySelectorAll('#prLines tr')].forEach(tr => {
+        const it = puItem(tr.querySelector('.pr-mat').value), q = parseFloat(tr.querySelector('.pr-qty').value) || 0, f = puFactor(it, tr.querySelector('.pr-unit').value);
+        const c = it ? q * f * it.avgCost : 0; tot += c;
+        tr.querySelector('.pr-base').textContent = it && q && f !== 1 ? '= ' + puQ(q * f) + ' ' + it.unit : '';
+        tr.querySelector('.pr-cost').textContent = it && q ? puM(c) : '';
+      });
+      const s = PU.data.services.find(x => x.id === document.getElementById('prSvc').value);
+      const unit = document.getElementById('prBasis').value === 'Unit' ? (s && s.unit ? s.unit : 'وحدة') : 'جلسة';
+      document.getElementById('prTotal').innerHTML = 'تكلفة المواد لكل ' + esc(unit) + ': <b>' + puM(tot) + '</b> <span class="pu-at">(بمتوسط التكلفة الحالي)</span>';
+      document.getElementById('prWarn').style.display = s && !s.track ? '' : 'none';
+      document.getElementById('prBasisUnitLbl').textContent = 'لكل ' + (s && s.unit ? s.unit : 'وحدة') + ' من الكمية';
+    }
+    function puRecModal(sid) {
+      if (!PU.data) return;
+      const x = sid ? PU.data.recipes.find(r => r.serviceId === sid) : null;
+      PU.recEdit = x;
+      document.getElementById('prTitle').innerHTML = x ? '<i class="fas fa-pen"></i> مكونات: ' + esc(x.service) : '<i class="fas fa-layer-group"></i> مكونات صنف';
+      const used = {}; PU.data.recipes.forEach(r => { if (!x || r.serviceId !== x.serviceId) used[r.serviceId] = 1; });
+      const svcs = PU.data.services.filter(s => (s.active || (x && s.id === x.serviceId)) && !used[s.id]).slice().sort((a, b) => (a.cat || '').localeCompare(b.cat || '', 'ar') || a.name.localeCompare(b.name, 'ar'));
+      const cats = [...new Set(svcs.map(s => s.cat || 'بدون تصنيف'))];
+      document.getElementById('prSvc').innerHTML = '<option value="">— اختار الصنف —</option>' + cats.map(c => '<optgroup label="' + esc(c) + '">' + svcs.filter(s => (s.cat || 'بدون تصنيف') === c).map(s => '<option value="' + esc(s.id) + '">' + esc(s.name) + '</option>').join('') + '</optgroup>').join('');
+      document.getElementById('prSvc').value = x ? x.serviceId : '';
+      document.getElementById('prSvc').disabled = !!x;
+      document.getElementById('prBasis').value = x ? x.basis : 'Session';
+      document.getElementById('prFrom').value = x && x.from ? x.from : puToday();
+      document.getElementById('prLines').innerHTML = '';
+      (x ? x.lines : []).forEach(l => prAddLine(l));
+      prAddLine();
+      showErr('prError', '');
+      openModal('puRecModal');
+      prCalc();
+    }
+    async function prSave() {
+      const sid = document.getElementById('prSvc').value;
+      if (!sid) return showErr('prError', 'اختار الصنف.');
+      const lines = [...document.querySelectorAll('#prLines tr')].map(tr => ({ materialId: tr.querySelector('.pr-mat').value, qty: parseFloat(tr.querySelector('.pr-qty').value) || 0, unit: tr.querySelector('.pr-unit').value }))
+        .filter(l => l.materialId || l.qty);
+      if (!lines.length) return showErr('prError', 'ضيف مادة واحدة على الأقل.');
+      if (lines.some(l => !l.materialId || !(l.qty > 0))) return showErr('prError', 'كل سطر محتاج مادة وكمية.');
+      const from = document.getElementById('prFrom').value;
+      if (PU.recEdit && from < (PU.recEdit.from || from) && !confirm('التاريخ ده أقدم من القديم — الجلسات المتأكدة من التاريخ ده هتتخصم كمان. تكمل؟')) return;
+      const r = await puPost({ action: 'saveRecipe', data: { serviceId: sid, basis: document.getElementById('prBasis').value, fromDate: from, lines: lines } }, document.getElementById('prSave'), 'prError');
+      if (!r) return;
+      closeModal('puRecModal');
+      toast(r.message || 'تم الحفظ');
+      puApply(r);
+    }
+    async function puDelRec(sid) {
+      const x = PU.data.recipes.find(r => r.serviceId === sid);
+      if (!x || !confirm('شيل مكونات "' + x.service + '"؟\nالجلسات اللي اتصرفت قبل كده بتفضل زي ما هي، والجديدة مش هتتخصم.')) return;
+      const r = await puPost({ action: 'deleteRecipe', serviceId: sid });
+      if (!r) return;
+      toast(r.message || 'تم');
+      puApply(r);
     }
 
     // ── الموردين
@@ -13150,12 +13523,12 @@ loadData(true);
       puApply(r);
       if (PU.quick && r.id) { document.getElementById('pfSup').value = r.id; pfCalc(); }
     }
-    function puPayModal(id) {
+    function puPayModal(id, amount) {
       if (!PU.data) return;
       puFillSupSelects();
       document.getElementById('ppSup').value = id || '';
       document.getElementById('ppDate').value = puToday();
-      document.getElementById('ppAmt').value = '';
+      document.getElementById('ppAmt').value = amount ? Math.round(amount * 100) / 100 : '';
       document.getElementById('ppMethod').value = 'Cash';
       document.getElementById('ppFrom').value = 'me';
       document.getElementById('ppNotes').value = '';
@@ -13166,7 +13539,9 @@ loadData(true);
     }
     function ppInfo() {
       const s = puSup(document.getElementById('ppSup').value);
-      document.getElementById('ppInfo').innerHTML = s ? 'الرصيد المستحق للمورد: <b>' + puM(s.balance) + '</b>' + (s.balance > 0 ? ' — <a href="#" onclick="document.getElementById(\'ppAmt\').value=' + s.balance + ';return false;">سداد الكل</a>' : '') : 'اختار المورد.';
+      const od = s ? PU.data.dues.filter(d => d.supplierId === s.id && d.status === 'Overdue').reduce((a, d) => a + d.remaining, 0) : 0;
+      document.getElementById('ppInfo').innerHTML = s ? 'الرصيد المستحق للمورد: <b>' + puM(s.balance) + '</b>' + (od > 0.005 ? ' — منهم متأخر <b style="color:#C5221F;">' + puM(od) + '</b>' : '') + (s.nextDue ? ' — أقرب استحقاق ' + esc(s.nextDue) : '')
+        + (s.balance > 0 ? ' — <a href="#" onclick="document.getElementById(\'ppAmt\').value=' + s.balance + ';return false;">سداد الكل</a>' : '') + '<br><span class="pu-at">السداد بيتخصم من أقدم استحقاق الأول.</span>' : 'اختار المورد.';
       document.getElementById('ppFromWrap').style.visibility = document.getElementById('ppMethod').value === 'Cash' ? '' : 'hidden';
     }
     async function ppSave() {
@@ -13194,6 +13569,7 @@ loadData(true);
       document.getElementById('pstTitle').innerHTML = '<i class="fas fa-file-alt"></i> كشف حساب: ' + esc(x ? x.name : id);
       document.getElementById('pstInfo').innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحميل...';
       document.getElementById('pstBody').innerHTML = '';
+      document.getElementById('pstDues').innerHTML = '';
       openModal('puStmtModal');
       try {
         const res = await ccGet({ action: 'purchases', view: 'supplier', id: id });
@@ -13203,6 +13579,9 @@ loadData(true);
         document.getElementById('pstBody').innerHTML = (s.opening ? '<tr><td>—</td><td>—</td><td>رصيد أول المدة</td><td>' + puM(s.opening) + '</td><td></td><td><b>' + puM(s.opening) + '</b></td></tr>' : '')
           + (res.rows.length ? res.rows.map(r => '<tr><td style="white-space:nowrap;">' + esc(r.date) + '</td><td>' + esc(r.ref) + '</td><td>' + esc(r.text) + '</td><td>' + (r.debit ? puM(r.debit) : '') + '</td><td>' + (r.credit ? puM(r.credit) : '') + '</td><td><b>' + puM(r.bal) + '</b></td></tr>').join('')
           : '<tr><td colspan="6" style="text-align:center; padding:20px; color:#999;">مفيش حركات</td></tr>');
+        const open = (res.dues || []).filter(d => d.status !== 'Paid');
+        document.getElementById('pstDues').innerHTML = open.length ? '<h4 class="pu-sub-h" style="margin-top:14px;"><i class="fas fa-calendar-alt"></i> الاستحقاقات المفتوحة</h4><div class="table-container"><table><thead><tr><th>الاستحقاق</th><th>الفاتورة</th><th>البيان</th><th>المبلغ</th><th>المدفوع</th><th>الباقي</th><th>الحالة</th></tr></thead><tbody>'
+          + open.map(d => '<tr><td>' + esc(d.due || 'من الأول') + '</td><td>' + esc(d.num || '—') + '</td><td>' + esc(d.notes) + '</td><td>' + puM(d.amount) + '</td><td>' + puM(d.paid) + '</td><td><b>' + puM(d.remaining) + '</b></td><td>' + PU_DUE[d.status] + '</td></tr>').join('') + '</tbody></table></div>' : '';
       } catch (e) { document.getElementById('pstInfo').innerHTML = '<span style="color:var(--danger);">' + esc(e.message || 'تعذر التحميل') + '</span>'; }
     }
 
