@@ -5855,7 +5855,7 @@ loadData(true);
         const phone1 = srchN(getClientField(item, ['Client Number']));
         const phone2 = srchN(getClientField(item, ['Client Number 2']));
         return name.includes(query) || phone1.includes(query) || phone2.includes(query);
-      }).slice(0, 25);
+      }).sort(clientNameSort).slice(0, 25);
 
       if (matches.length === 0) {
         dropdown.innerHTML = '<div class="client-dropdown-empty">لا توجد نتائج مطابقة</div>';
@@ -14370,6 +14370,12 @@ loadData(true);
     }
 
     // ── البحث عن عميل
+    // ترتيب أبجدي لأسماء العملاء (أ ب ت ... — من غير ما يفرق الهمزات والتاء المربوطة)
+    const clientNameCollator = new Intl.Collator('ar', { sensitivity: 'base', numeric: true });
+    function clientNameSort(a, b) {
+      return clientNameCollator.compare(srchN(a && a['Client Name']), srchN(b && b['Client Name']))
+        || clientNameCollator.compare(String(a && a['Client Name'] || ''), String(b && b['Client Name'] || ''));
+    }
     function ccSearchInput() {
       const q = srchN(document.getElementById('ccSearch').value);
       const drop = document.getElementById('ccDrop');
@@ -14377,7 +14383,7 @@ loadData(true);
       const list = (clientsData || []).filter(c => {
         const n = srchN(c['Client Name']);
         return n.indexOf(q) !== -1 || String(c['Client Number'] || '').indexOf(q) !== -1 || String(c['Client Number 2'] || '').indexOf(q) !== -1;
-      }).slice(0, 20);
+      }).sort(clientNameSort).slice(0, 20);
       drop.innerHTML = list.length
         ? list.map((c, i) => '<div class="cc-opt' + (i === 0 ? ' hl' : '') + '" data-c="' + esc(c['Client Name']) + '" onclick="ccOpen(this.dataset.c)"><span>' + esc(c['Client Name']) + '</span><span class="ph">' + esc(c['Client Number'] || '') + '</span></div>').join('')
         : '<div class="cc-none">' + ((clientsData || []).length ? 'مفيش عميل بالاسم أو الرقم ده' : 'جاري تحميل العملاء...') + '</div>';
@@ -14814,7 +14820,7 @@ loadData(true);
       if (!p) return;
       ccTrPkg = p;
       const me = CC.card.client.name.toLowerCase();
-      document.getElementById('ccClientList').innerHTML = (clientsData || []).filter(c => String(c['Client Name'] || '').trim().toLowerCase() !== me)
+      document.getElementById('ccClientList').innerHTML = (clientsData || []).filter(c => String(c['Client Name'] || '').trim().toLowerCase() !== me).sort(clientNameSort)
         .map(c => '<option value="' + esc(String(c['Client Name']).trim()) + '">' + esc(c['Client Number'] || '') + '</option>').join('');
       document.getElementById('cctInfo').innerHTML = '<b>' + esc(p.service) + '</b> من ' + esc(CC.card.client.name) + ' — الفاضل ' + ccQty(p.remaining, p.type) + (p.expiry ? ' · ينتهي ' + ccDate(p.expiry) : '');
       document.getElementById('cctTo').value = '';
