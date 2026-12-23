@@ -180,6 +180,7 @@
     .badge { background-color: var(--light-green); color: var(--primary-green); padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 700; }
     
     .global-search-bar { display: flex; gap: 10px; margin-bottom: 15px; align-items: center; }
+    .global-search-bar .gs-wait { align-items: center; gap: 6px; font-size: 12px; color: #8A8F7A; white-space: nowrap; }
     .global-search-bar input { flex: 1; padding: 10px 14px; border-radius: 10px; border: 1.5px solid var(--border-color); background: #FAF8F5; font-size: 14px; outline: none; }
     .global-search-bar input:focus { border-color: var(--primary-green); background: #FFF; }
 
@@ -3868,7 +3869,8 @@ loadData(true);
 
         <div class="global-search-bar">
           <i class="fas fa-search" style="color: var(--primary-green);"></i>
-          <input type="text" id="globalSearchInput" placeholder="بحث عام سريع في كافة السجلات..." oninput="applyTableFilters()">
+          <input type="text" id="globalSearchInput" placeholder="بحث عام سريع في كافة السجلات..." oninput="dataSearchDelay()" onkeydown="if(event.key==='Enter'){event.preventDefault();dataSearchNow();}">
+          <span id="globalSearchWait" class="gs-wait" style="display:none;"><i class="fas fa-spinner fa-spin"></i> هيبحث بعد ما تخلص كتابة...</span>
         </div>
 
         <div class="table-container" id="tableContainerBox">
@@ -7776,7 +7778,22 @@ loadData(true);
       applyTableFilters();
     }
 
+    // البحث العام: بيستنى ثانيتين بعد آخر حرف — Enter يبحث على طول
+    let dataSearchTimer = null;
+    function dataSearchDelay() {
+      clearTimeout(dataSearchTimer);
+      const w = document.getElementById('globalSearchWait');
+      if (w) w.style.display = 'inline-flex';
+      dataSearchTimer = setTimeout(dataSearchNow, 2000);
+    }
+    function dataSearchNow() {
+      clearTimeout(dataSearchTimer); dataSearchTimer = null;
+      const w = document.getElementById('globalSearchWait');
+      if (w) w.style.display = 'none';
+      applyTableFilters();
+    }
     function applyTableFilters() {
+      if (dataSearchTimer) { clearTimeout(dataSearchTimer); dataSearchTimer = null; const w = document.getElementById('globalSearchWait'); if (w) w.style.display = 'none'; }
       if (!salesMasterData || salesMasterData.length === 0) {
         resetFooterTotals();
         return;
