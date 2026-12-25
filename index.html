@@ -9186,7 +9186,9 @@ loadData(true);
         invoiceMap[invoiceNum].netTotal += netTotal;
         invoiceMap[invoiceNum].paid     += paid;
         invoiceMap[invoiceNum].credit   += credit;
-        if (service && service !== 'تعديل' && !paymentLabels.includes(service)) {
+        // سطر "Payment method" (فلوس زيادة أو طريقة دفع تانية) مدفوعه من الفاتورة بس مش صنف
+        if (service === 'Payment method' && paymentMethods.includes(method) && paid !== 0) salesPaidByMethod[method] += paid;
+        if (service && service !== 'تعديل' && !/^Payment/.test(service)) {
           invoiceMap[invoiceNum].services.push(service);
           if (paymentMethods.includes(method) && paid !== 0) {
             salesPaidByMethod[method] += paid;
@@ -9490,7 +9492,8 @@ loadData(true);
         invoiceMap[invoiceNum].netTotal += netTotal;
         invoiceMap[invoiceNum].paid += paid;
         invoiceMap[invoiceNum].credit += credit;
-        if (service && service !== 'تعديل' && !paymentLabels.includes(service)) {
+        if (service === 'Payment method' && paymentMethods.includes(method) && paid !== 0) salesPaidByMethod[method] += paid;
+        if (service && service !== 'تعديل' && !/^Payment/.test(service)) {
           invoiceMap[invoiceNum].services.push(service);
           if (paymentMethods.includes(method) && paid !== 0) salesPaidByMethod[method] += paid;
           // ملخص الخدمات: كل سطر = وحدة واحدة، netTotal = سعر الوحدة
@@ -9664,7 +9667,7 @@ loadData(true);
           const client = (row['Client'] || row['اسم العميلة'] || '').toString().trim();
           const service = (row['Service'] || row['الخدمة'] || '').toString().trim();
           if (!client) return;
-          if (!service || service === 'تعديل' || paymentLabels.includes(service)) return;
+          if (!service || service === 'تعديل' || /^Payment/.test(service)) return;
           if (!clientMap[client]) { clientMap[client] = new Set(); order.push(client); }
           clientMap[client].add(service);
         });
