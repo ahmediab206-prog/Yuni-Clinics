@@ -6930,20 +6930,16 @@ loadData(true);
 
     // ── تصنيف الحجز / التحصيل: اختياري، وممكن يتقسم على أكتر من تصنيف (أول سطر بياخد الباقي)
     const PAYCAT = {};   // id → { lines: [{cat, amount}], locked: [{category, amount}], total: fn }
-    function payCatList() {
-      const seen = {}, out = [];
-      const add = c => { c = String(c || '').trim(); if (c && !seen[c.toLowerCase()]) { seen[c.toLowerCase()] = 1; out.push(c); } };
-      try { allSalesCats().forEach(add); } catch (_) {}
-      (globalData || []).forEach(x => add(x['Item/Service Category']));
-      try { return out.sort((a, b) => (salesCatPos(a) - salesCatPos(b)) || a.localeCompare(b, 'ar')); } catch (_) { return out.sort((a, b) => a.localeCompare(b, 'ar')); }
-    }
-    // التخصص بتاع التصنيف (الأكتر تكراراً في الأصناف) — عشان تقارير التخصص
-    function payCatSpec(cat) {
-      const k = String(cat || '').trim().toLowerCase(), cnt = {};
-      if (!k) return '';
-      (globalData || []).forEach(x => { if (String(x['Item/Service Category'] || '').trim().toLowerCase() === k) { const s = String(x['Item/Service Speciality'] || '').trim(); if (s) cnt[s] = (cnt[s] || 0) + 1; } });
-      return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || '';
-    }
+    // الأقسام بس: التصنيف بيتسجل بالعربي، والتخصص بنفس أسامي شيت التخصصات (عشان التقارير)
+    const PAY_CATS = [
+      { cat: 'ليزر', spec: 'Laser' },
+      { cat: 'سبا',  spec: 'Spa & Personal Care' },
+      { cat: 'ديرما', spec: 'Dermatology' },
+      { cat: 'تغذية', spec: 'Nutration' }
+    ];
+    function pcEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function payCatList() { return PAY_CATS.map(x => x.cat); }
+    function payCatSpec(cat) { const x = PAY_CATS.find(p => p.cat === String(cat || '').trim()); return x ? x.spec : ''; }
     function payCatInit(id, totalFn, locked) {
       PAYCAT[id] = { lines: [{ cat: '', amount: 0 }], locked: (locked || []).filter(l => l.amount), total: totalFn };
       payCatRender(id);
@@ -6956,9 +6952,9 @@ loadData(true);
       const st = PAYCAT[id], box = document.getElementById(id); if (!st || !box) return;
       const cats = payCatList(), free = payCatFree(id), multi = st.lines.length > 1;
       const opt = v => '<option value="">بدون تصنيف</option>' + cats.concat(v && !cats.some(c => c.toLowerCase() === v.toLowerCase()) ? [v] : [])
-        .map(c => '<option value="' + esc(c) + '"' + (c === v ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+        .map(c => '<option value="' + pcEsc(c) + '"' + (c === v ? ' selected' : '') + '>' + pcEsc(c) + '</option>').join('');
       let h = '';
-      if (st.locked.length) h += '<div class="pc-row">' + st.locked.map(l => '<span class="pc-lock"><i class="fas fa-lock"></i> ' + esc(l.category) + ' — ' + fmtPC(l.amount) + '</span>').join('') + '</div>';
+      if (st.locked.length) h += '<div class="pc-row">' + st.locked.map(l => '<span class="pc-lock"><i class="fas fa-lock"></i> ' + pcEsc(l.category) + ' — ' + fmtPC(l.amount) + '</span>').join('') + '</div>';
       if (st.locked.length && free <= 0.004) {
         h += '<div class="pc-msg' + (free < -0.004 ? ' err' : '') + '">' + (free < -0.004 ? 'المبلغ أقل من اللي اتصنف (' + fmtPC(-free) + ' ناقصين) — مش هينفع يتحفظ.' : 'المبلغ كله متصنف.') + '</div>';
       } else {
@@ -6979,7 +6975,7 @@ loadData(true);
     function payCatOpts(sel) {
       const v = sel.value, cats = payCatList();
       if (sel.options.length - 1 >= cats.length) return;
-      sel.innerHTML = '<option value="">بدون تصنيف</option>' + cats.concat(v && !cats.includes(v) ? [v] : []).map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
+      sel.innerHTML = '<option value="">بدون تصنيف</option>' + cats.concat(v && !cats.includes(v) ? [v] : []).map(c => '<option value="' + pcEsc(c) + '">' + pcEsc(c) + '</option>').join('');
       sel.value = v;
     }
     function fmtPC(n) { return (Math.round(Number(n) * 100) / 100).toLocaleString('en') + ' ج.م'; }
