@@ -180,6 +180,16 @@
     .badge { background-color: var(--light-green); color: var(--primary-green); padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 700; }
     
     .global-search-bar { display: flex; gap: 10px; margin-bottom: 15px; align-items: center; }
+    .pay-cats { background: #FAF8F5; border: 1.5px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
+    .pay-cats .pc-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .pay-cats select { flex: 1; min-width: 160px; padding: 9px 10px; border: 1.5px solid var(--border-color); border-radius: 9px; font-family: inherit; background: #fff; }
+    .pay-cats input[type=number] { width: 120px; padding: 9px 10px; border: 1.5px solid var(--border-color); border-radius: 9px; font-family: inherit; }
+    .pay-cats .pc-auto { min-width: 120px; font-weight: 800; color: var(--primary-green); font-size: 13px; }
+    .pay-cats .pc-x { background: none; border: 0; color: #C5221F; font-size: 18px; cursor: pointer; padding: 0 6px; }
+    .pay-cats .pc-add { align-self: flex-start; background: #fff; border: 1.5px dashed var(--primary-green); color: var(--primary-green); border-radius: 9px; padding: 6px 12px; font-family: inherit; font-weight: 700; cursor: pointer; font-size: 13px; }
+    .pay-cats .pc-lock { display: inline-flex; gap: 6px; align-items: center; background: var(--light-green); color: var(--primary-green); border-radius: 20px; padding: 5px 12px; font-weight: 700; font-size: 13px; }
+    .pay-cats .pc-msg { font-size: 12px; color: #7A7F6A; }
+    .pay-cats .pc-msg.err { color: #C5221F; font-weight: 700; }
     .global-search-bar .gs-wait { align-items: center; gap: 6px; font-size: 12px; color: #8A8F7A; white-space: nowrap; }
     .global-search-bar input { flex: 1; padding: 10px 14px; border-radius: 10px; border: 1.5px solid var(--border-color); background: #FAF8F5; font-size: 14px; outline: none; }
     .global-search-bar input:focus { border-color: var(--primary-green); background: #FFF; }
@@ -3169,6 +3179,11 @@ loadData(true);
           </div>
 
           <div class="form-group full-width">
+            <label class="section-title">التصنيف <span class="sub-note">(اختياري — تبع أنهي قسم)</span></label>
+            <div id="collectionCats" class="pay-cats"></div>
+          </div>
+
+          <div class="form-group full-width">
             <label class="section-title" for="collectionNotes">ملاحظات (اختياري)</label>
             <input type="text" id="collectionNotes" placeholder="أي تفاصيل إضافية عن التحصيل">
           </div>
@@ -4849,6 +4864,10 @@ loadData(true);
           <div class="payment-field">
             <label>الملاحظات (Notes)</label>
             <input type="text" id="editNotes" placeholder="ملاحظات اختيارية">
+          </div>
+          <div class="payment-field" id="editPayCatsWrap" style="display:none; grid-column: 1 / -1;">
+            <label>التصنيف <span class="sub-note">(اللي اتصنف قبل كده مبيتغيرش)</span></label>
+            <div id="editPayCats" class="pay-cats"></div>
           </div>
         </div>
       </div>
@@ -6909,7 +6928,92 @@ loadData(true);
       });
     }
 
+    // ── تصنيف الحجز / التحصيل: اختياري، وممكن يتقسم على أكتر من تصنيف (أول سطر بياخد الباقي)
+    const PAYCAT = {};   // id → { lines: [{cat, amount}], locked: [{category, amount}], total: fn }
+    function payCatList() {
+      const seen = {}, out = [];
+      const add = c => { c = String(c || '').trim(); if (c && !seen[c.toLowerCase()]) { seen[c.toLowerCase()] = 1; out.push(c); } };
+      try { allSalesCats().forEach(add); } catch (_) {}
+      (globalData || []).forEach(x => add(x['Item/Service Category']));
+      try { return out.sort((a, b) => (salesCatPos(a) - salesCatPos(b)) || a.localeCompare(b, 'ar')); } catch (_) { return out.sort((a, b) => a.localeCompare(b, 'ar')); }
+    }
+    // التخصص بتاع التصنيف (الأكتر تكراراً في الأصناف) — عشان تقارير التخصص
+    function payCatSpec(cat) {
+      const k = String(cat || '').trim().toLowerCase(), cnt = {};
+      if (!k) return '';
+      (globalData || []).forEach(x => { if (String(x['Item/Service Category'] || '').trim().toLowerCase() === k) { const s = String(x['Item/Service Speciality'] || '').trim(); if (s) cnt[s] = (cnt[s] || 0) + 1; } });
+      return Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a])[0] || '';
+    }
+    function payCatInit(id, totalFn, locked) {
+      PAYCAT[id] = { lines: [{ cat: '', amount: 0 }], locked: (locked || []).filter(l => l.amount), total: totalFn };
+      payCatRender(id);
+    }
+    function payCatFree(id) {
+      const st = PAYCAT[id]; if (!st) return 0;
+      return Math.round((st.total() - st.locked.reduce((a, l) => a + l.amount, 0)) * 100) / 100;
+    }
+    function payCatRender(id) {
+      const st = PAYCAT[id], box = document.getElementById(id); if (!st || !box) return;
+      const cats = payCatList(), free = payCatFree(id), multi = st.lines.length > 1;
+      const opt = v => '<option value="">بدون تصنيف</option>' + cats.concat(v && !cats.some(c => c.toLowerCase() === v.toLowerCase()) ? [v] : [])
+        .map(c => '<option value="' + esc(c) + '"' + (c === v ? ' selected' : '') + '>' + esc(c) + '</option>').join('');
+      let h = '';
+      if (st.locked.length) h += '<div class="pc-row">' + st.locked.map(l => '<span class="pc-lock"><i class="fas fa-lock"></i> ' + esc(l.category) + ' — ' + fmtPC(l.amount) + '</span>').join('') + '</div>';
+      if (st.locked.length && free <= 0.004) {
+        h += '<div class="pc-msg' + (free < -0.004 ? ' err' : '') + '">' + (free < -0.004 ? 'المبلغ أقل من اللي اتصنف (' + fmtPC(-free) + ' ناقصين) — مش هينفع يتحفظ.' : 'المبلغ كله متصنف.') + '</div>';
+      } else {
+        const rest = Math.round((free - st.lines.slice(1).reduce((a, l) => a + (Number(l.amount) || 0), 0)) * 100) / 100;
+        st.lines.forEach((l, i) => {
+          h += '<div class="pc-row"><select onfocus="payCatOpts(this)" onchange="payCatSet(\'' + id + '\',' + i + ',\'cat\',this.value)">' + opt(l.cat) + '</select>';
+          if (multi) h += i === 0 ? '<span class="pc-auto">' + fmtPC(rest) + ' <span class="pc-msg">(الباقي)</span></span>'
+            : '<input type="number" min="0" step="any" value="' + (l.amount || '') + '" placeholder="المبلغ" oninput="payCatSet(\'' + id + '\',' + i + ',\'amount\',this.value)"><button type="button" class="pc-x" onclick="payCatDel(\'' + id + '\',' + i + ')" title="شيل">&times;</button>';
+          h += '</div>';
+        });
+        if (multi && rest < -0.004) h += '<div class="pc-msg err pc-sum">مجموع المبالغ أكبر من ' + (st.locked.length ? 'الباقي (' + fmtPC(free) + ')' : 'الإجمالي') + '.</div>';
+        h += '<button type="button" class="pc-add" onclick="payCatAdd(\'' + id + '\')"><i class="fas fa-plus"></i> تقسيم على تصنيف تاني</button>';
+        if (st.locked.length) h += '<div class="pc-msg">الباقي اللي مش متصنف: ' + fmtPC(free) + '</div>';
+      }
+      box.innerHTML = h;
+    }
+    // التصنيفات ممكن تتحمّل بعد ما الخانة اترسمت — نحدّث القايمة لما يفتحها
+    function payCatOpts(sel) {
+      const v = sel.value, cats = payCatList();
+      if (sel.options.length - 1 >= cats.length) return;
+      sel.innerHTML = '<option value="">بدون تصنيف</option>' + cats.concat(v && !cats.includes(v) ? [v] : []).map(c => '<option value="' + esc(c) + '">' + esc(c) + '</option>').join('');
+      sel.value = v;
+    }
+    function fmtPC(n) { return (Math.round(Number(n) * 100) / 100).toLocaleString('en') + ' ج.م'; }
+    function payCatSet(id, i, k, v) {
+      const st = PAYCAT[id]; if (!st || !st.lines[i]) return;
+      st.lines[i][k] = k === 'amount' ? (parseFloat(v) || 0) : v;
+      if (k === 'amount') {   // نحدّث الباقي بس من غير ما نعيد رسم الخانة اللي بيكتب فيها
+        const free = payCatFree(id), rest = Math.round((free - st.lines.slice(1).reduce((a, l) => a + (Number(l.amount) || 0), 0)) * 100) / 100;
+        const a = document.querySelector('#' + id + ' .pc-auto'); if (a) a.innerHTML = fmtPC(rest) + ' <span class="pc-msg">(الباقي)</span>';
+        let e = document.querySelector('#' + id + ' .pc-msg.err.pc-sum');
+        if (rest < -0.004 && !e) { e = document.createElement('div'); e.className = 'pc-msg err pc-sum'; e.textContent = 'مجموع المبالغ أكبر من الإجمالي.'; document.querySelector('#' + id + ' .pc-add').before(e); }
+        if (rest >= -0.004 && e) e.remove();
+      }
+    }
+    function payCatAdd(id) { PAYCAT[id].lines.push({ cat: '', amount: 0 }); payCatRender(id); }
+    function payCatDel(id, i) { PAYCAT[id].lines.splice(i, 1); payCatRender(id); }
+    function payCatRefresh(id) { const st = PAYCAT[id]; if (!st) return; const a = document.querySelector('#' + id + ' .pc-auto'); if (a || st.locked.length) payCatRender(id); }
+    // للإرسال: [{category, speciality, amount}] — أول سطر بياخد الباقي. null لو فيه غلط
+    function payCatLines(id) {
+      const st = PAYCAT[id]; if (!st) return [];
+      const free = payCatFree(id);
+      if (free < -0.004) return { error: 'المبلغ أقل من اللي اتصنف قبل كده (' + fmtPC(st.locked.reduce((a, l) => a + l.amount, 0)) + ').' };
+      if (st.locked.length && free <= 0.004) return [];
+      const others = st.lines.slice(1), rest = Math.round((free - others.reduce((a, l) => a + (Number(l.amount) || 0), 0)) * 100) / 100;
+      if (rest < -0.004) return { error: 'مجموع مبالغ التصنيفات أكبر من الإجمالي.' };
+      if (others.some(l => (Number(l.amount) || 0) > 0 && !l.cat)) return { error: 'اختار التصنيف لكل مبلغ اتقسم.' };
+      const out = [{ category: st.lines[0].cat, speciality: payCatSpec(st.lines[0].cat), amount: rest }]
+        .concat(others.filter(l => (Number(l.amount) || 0) > 0).map(l => ({ category: l.cat, speciality: payCatSpec(l.cat), amount: Number(l.amount) })));
+      return out.filter(l => l.category && l.amount > 0);
+    }
+    function collectionTotalNow() { let t = 0; document.querySelectorAll('.collection-pay-part').forEach(i => { t += parseFloat(i.value) || 0; }); return t; }
+
     const collectionForm = document.getElementById('collectionForm');
+    payCatInit('collectionCats', collectionTotalNow, []);
     const collectionSubmitBtn = document.getElementById('collectionSubmitBtn');
 
     // تحديث Badge ونص الزرار عند تغيير نوع العملية
@@ -6958,6 +7062,8 @@ loadData(true);
         alert('يرجى إدخال مبلغ تحصيل واحد على الأقل!');
         return;
       }
+      const payLines = payCatLines('collectionCats');
+      if (payLines && payLines.error) { alert(payLines.error); return; }
 
       let paymentsArr = [];
       if (cash > 0) paymentsArr.push({ method: "Cash", amount: cash });
@@ -6980,7 +7086,8 @@ loadData(true);
           netTotal: 0,
           credit: -totalCollected,
           user: currentUser,
-          paymentLabel: "Payment " + selectedCollectionType
+          paymentLabel: "Payment " + selectedCollectionType,
+          payLines: payLines
         }
       };
 
@@ -7037,6 +7144,7 @@ loadData(true);
         total += parseFloat(input.value) || 0;
       });
       document.getElementById('collectionTotalDisplay').innerText = total.toFixed(2) + ' ج.م';
+      payCatRefresh('collectionCats');
     }
 
     function clearCollectionForm() {
@@ -7053,6 +7161,7 @@ loadData(true);
       const submitBtn = document.getElementById('collectionSubmitBtn');
       if (submitBtn) submitBtn.innerText = 'تسجيل التحصيل';
       setTodayAsDefaultDate();
+      payCatInit('collectionCats', collectionTotalNow, []);
       calculateCollectionTotal();
     }
 
@@ -9850,6 +9959,7 @@ loadData(true);
       let cashPaidEdit = 0, walletPaidEdit = 0, instaPaidEdit = 0, posPaidEdit = 0;
       let notesValEdit = '';
       let paymentLabelEdit = 'Payment method';
+      const lockedCatsEdit = [];
 
       rows.forEach(r => {
         const svc      = (r['Service']        || r['الخدمة']          || '').toString();
@@ -9889,6 +9999,10 @@ loadData(true);
         }
 
         if (isPaymentRow) paymentLabelEdit = svc;
+        if (isPaymentRow && category && ['Payment تحصيل', 'Payment Collect', 'Payment حجز'].includes(svc)) {
+          const ex = lockedCatsEdit.find(l => l.category === category);
+          if (ex) ex.amount = Math.round((ex.amount + paid) * 100) / 100; else lockedCatsEdit.push({ category: category, amount: paid });
+        }
 
         // تجميع المدفوعات حسب طريقة الدفع
         if (paid !== 0) {
@@ -9908,6 +10022,10 @@ loadData(true);
       document.getElementById('editPayPOS').value     = posPaidEdit    || 0;
 
       document.getElementById('editInvoiceOverlay').dataset.paymentLabel = paymentLabelEdit;
+      // الحجز / التحصيل: التصنيف (اللي متصنف مقفول، والباقي يتصنف)
+      const isCollectEdit = !editServiceRows.length && ['Payment تحصيل', 'Payment Collect', 'Payment حجز'].includes(paymentLabelEdit);
+      document.getElementById('editPayCatsWrap').style.display = isCollectEdit ? '' : 'none';
+      if (isCollectEdit) payCatInit('editPayCats', editPaidTotalNow, lockedCatsEdit); else delete PAYCAT.editPayCats;
       // حفظ الـ User الأصلي للفاتورة في dataset عشان نبعته مع التعديل
       const originalUserRow = rows.find(r => (r['User'] || '').toString().trim());
       document.getElementById('editInvoiceOverlay').dataset.originalUser = originalUserRow ? (originalUserRow['User'] || '').toString().trim() : '';
@@ -10221,7 +10339,9 @@ loadData(true);
       }
     });
 
+    function editPaidTotalNow() { return ['editPayCash', 'editPayWallet', 'editPayInsta', 'editPayPOS'].reduce((a, i) => a + (parseFloat(document.getElementById(i).value) || 0), 0); }
     function recalcEditSummary() {
+      payCatRefresh('editPayCats');
       let servicesTotal = 0;
       editServiceRows.forEach(r => {
         servicesTotal += ((parseFloat(r.price)||0) * (parseFloat(r.qty)||1)) + (parseFloat(r.lineExtra)||0) - (parseFloat(r.lineDiscount)||0);
@@ -10281,6 +10401,11 @@ loadData(true);
       if (pos    !== 0) payments.push({ method: 'POS',      amount: pos    });
 
       const paymentLabel = document.getElementById('editInvoiceOverlay').dataset.paymentLabel || 'Payment method';
+      let payLinesEdit;
+      if (PAYCAT.editPayCats && document.getElementById('editPayCatsWrap').style.display !== 'none') {
+        payLinesEdit = payCatLines('editPayCats');
+        if (payLinesEdit && payLinesEdit.error) { const er = document.getElementById('editInvoiceError'); er.innerText = payLinesEdit.error; er.style.display = 'block'; return; }
+      }
 
       // الـ User الأصلي للفاتورة — مسجّل من وقت فتح التعديل
       const originalInvoiceUser = document.getElementById('editInvoiceOverlay').dataset.originalUser || '';
@@ -10295,6 +10420,7 @@ loadData(true);
           services:     editServiceRows,
           payments:     payments,
           paymentLabel: paymentLabel,
+          payLines:     payLinesEdit,
           discount:     parseFloat(document.getElementById('editDiscount').value)  || 0,
           extra:        parseFloat(document.getElementById('editExtraFee').value)  || 0,
           notes:        document.getElementById('editNotes').value.trim(),
