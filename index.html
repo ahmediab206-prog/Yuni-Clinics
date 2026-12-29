@@ -180,6 +180,37 @@
     .badge { background-color: var(--light-green); color: var(--primary-green); padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 700; }
     
     .global-search-bar { display: flex; gap: 10px; margin-bottom: 15px; align-items: center; }
+    .pend-tabs { display: flex; gap: 8px; margin: -6px 0 16px; background: #F4F1E8; padding: 5px; border-radius: 12px; }
+    .pend-tab { flex: 1; border: 0; background: transparent; padding: 10px 12px; border-radius: 9px; font-family: inherit; font-weight: 800; color: #6B705C; cursor: pointer; font-size: 14px; display: inline-flex; gap: 8px; align-items: center; justify-content: center; }
+    .pend-tab.active { background: var(--primary-green); color: #fff; box-shadow: 0 3px 10px rgba(24,66,50,.2); }
+    .pend-count { background: #C5221F; color: #fff; border-radius: 20px; padding: 1px 8px; font-size: 12px; }
+    .pend-tab.active .pend-count { background: var(--gold-accent); }
+    .pend-banner { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; background: #FFF8E6; border: 1.5px solid var(--gold-accent); color: #6b5413; border-radius: 10px; padding: 10px 14px; margin-bottom: 14px; font-weight: 700; }
+    .pend-sub { font-size: 12px; color: #8A8F7A; font-weight: 600; }
+    .pend-btn-light { background: #fff; border: 1.5px solid var(--border-color); border-radius: 8px; padding: 6px 12px; font-family: inherit; font-weight: 700; cursor: pointer; color: #555; }
+    .pend-hint { font-size: 12px; color: #8A8F7A; text-align: center; margin-top: 4px; }
+    .pend-toolbar { display: flex; gap: 8px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+    .pend-select { padding: 9px 10px; border: 1.5px solid var(--border-color); border-radius: 9px; font-family: inherit; background: #fff; }
+    .pend-bulk { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+    .pend-all { display: inline-flex; gap: 6px; align-items: center; font-weight: 700; color: var(--primary-green); cursor: pointer; }
+    .pend-confirm-btn { flex: none !important; width: auto !important; padding: 10px 18px !important; background: #2E7D32 !important; }
+    .pend-confirm-btn:disabled { opacity: .5; cursor: not-allowed; }
+    .pend-btn-del { background: #fff; border: 1.5px solid #E8B4B4; color: #C5221F; border-radius: 9px; padding: 9px 14px; font-family: inherit; font-weight: 700; cursor: pointer; }
+    .pend-btn-del:disabled { opacity: .45; cursor: not-allowed; }
+    .pend-list { display: flex; flex-direction: column; gap: 8px; }
+    .pend-item { display: grid; grid-template-columns: 26px 1fr auto; gap: 10px; align-items: center; background: #fff; border: 1.5px solid var(--border-color); border-radius: 12px; padding: 10px 12px; }
+    .pend-item.sel { border-color: var(--primary-green); background: #F3F8F4; }
+    .pend-item .pi-main { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+    .pend-item .pi-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-weight: 800; color: #2d2d2d; }
+    .pend-item .pi-id { background: #F4F1E8; color: var(--primary-green); border-radius: 6px; padding: 1px 8px; font-size: 12px; }
+    .pend-item .pi-svc { font-size: 13px; color: #555; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pend-item .pi-amt { font-size: 12px; color: #6B705C; display: flex; gap: 12px; flex-wrap: wrap; }
+    .pend-item .pi-amt b { color: var(--primary-green); }
+    .pend-item .pi-act { display: flex; gap: 6px; }
+    .pend-item .pi-act button { border: 1.5px solid var(--border-color); background: #fff; border-radius: 8px; padding: 7px 10px; cursor: pointer; font-family: inherit; font-weight: 700; font-size: 12px; color: var(--primary-green); white-space: nowrap; }
+    .pend-item .pi-act .ok { background: #2E7D32; border-color: #2E7D32; color: #fff; }
+    .pend-item .pi-act .del { color: #C5221F; border-color: #F0CACA; }
+    @media (max-width: 640px) { .pend-item { grid-template-columns: 24px 1fr; } .pend-item .pi-act { grid-column: 1 / -1; justify-content: flex-end; } .pend-tab { font-size: 13px; padding: 9px 6px; } }
     .pay-cats { background: #FAF8F5; border: 1.5px solid var(--border-color); border-radius: 10px; padding: 10px 12px; display: flex; flex-direction: column; gap: 8px; }
     .pay-cats .pc-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     .pay-cats select { flex: 1; min-width: 160px; padding: 9px 10px; border: 1.5px solid var(--border-color); border-radius: 9px; font-family: inherit; background: #fff; }
@@ -2963,6 +2994,34 @@ loadData(true);
           <div id="currentDateBadge" style="font-size: 13px; color: var(--gold-accent); margin-top: 5px;"></div>
         </div>
 
+        <!-- تابين: إضافة فاتورة (بتتحفظ معلّقة) / المعلّق (لسه متأكدتش) -->
+        <div class="pend-tabs">
+          <button type="button" class="pend-tab active" id="addTabNew" onclick="addTab('new')"><i class="fas fa-plus-circle"></i> إضافة فاتورة</button>
+          <button type="button" class="pend-tab" id="addTabPend" onclick="addTab('pend')"><i class="fas fa-hourglass-half"></i> المعلّق <span class="pend-count" id="pendCount" style="display:none;">0</span></button>
+        </div>
+        <div id="pendEditBanner" class="pend-banner" style="display:none;">
+          <span><i class="fas fa-pen"></i> بتعدّل الفاتورة المعلّقة <b id="pendEditId"></b> <span id="pendEditBy" class="pend-sub"></span></span>
+          <button type="button" class="pend-btn-light" onclick="pendCancelEdit()"><i class="fas fa-times"></i> خروج من التعديل</button>
+        </div>
+
+        <div id="pendPanel" style="display:none;">
+          <div class="pend-toolbar">
+            <div class="global-search-bar" style="flex:1; margin:0;">
+              <i class="fas fa-search" style="color: var(--primary-green);"></i>
+              <input type="text" id="pendSearch" placeholder="بحث بالعميل أو الخدمة أو الرقم..." oninput="pendRender()">
+            </div>
+            <select id="pendUserFilter" class="pend-select" onchange="pendRender()" style="display:none;"><option value="">كل الموظفين</option></select>
+            <button type="button" class="btn-small" onclick="pendLoad()"><i class="fas fa-sync-alt"></i> تحديث</button>
+          </div>
+          <div class="pend-bulk">
+            <label class="pend-all"><input type="checkbox" id="pendSelAll" onchange="pendSelectAll(this.checked)"> تحديد الكل</label>
+            <span id="pendSelInfo" class="pend-sub"></span>
+            <button type="button" class="submit-btn pend-confirm-btn" id="pendConfirmSel" onclick="pendConfirm(pendSelected())" disabled><i class="fas fa-check-double"></i> تأكيد المحدد</button>
+            <button type="button" class="pend-btn-del" id="pendDeleteSel" onclick="pendDelete(pendSelected())" disabled><i class="fas fa-trash"></i> حذف المحدد</button>
+          </div>
+          <div id="pendList" class="pend-list"><div class="empty-msg">جاري التحميل...</div></div>
+        </div>
+
         <form id="clinicForm" class="form-grid">
           <div class="form-group client-search-wrapper" id="clientSearchWrapper">
             <div class="form-group-label-row">
@@ -3113,9 +3172,11 @@ loadData(true);
           </div>
 
           <div class="buttons-wrapper">
-            <button type="submit" id="submitBtn" class="submit-btn">تسجيل وحفظ العملية</button>
+            <button type="submit" id="submitBtn" class="submit-btn"><i class="fas fa-hourglass-half"></i> حفظ (معلّقة)</button>
+            <button type="button" id="pendConfirmEditBtn" class="submit-btn pend-confirm-btn" style="display:none;" onclick="pendSubmitAndConfirm()"><i class="fas fa-check"></i> حفظ وتأكيد الفاتورة</button>
             <button type="button" class="reset-btn" onclick="clearAllForm()">تفريغ كافة البيانات</button>
           </div>
+          <div class="pend-hint full-width"><i class="fas fa-info-circle"></i> الفاتورة بتتحفظ <b>معلّقة</b> — مش بتدخل المبيعات ولا النقدية لحد ما تتأكد من تاب "المعلّق".</div>
         </form>
       </div>
     </div>
@@ -5516,7 +5577,7 @@ loadData(true);
     // ── انتهاء الجلسة: أي طلب للسيرفر يرجع "انتهت الجلسة" → نافذة دخول → نفس الطلب يتبعت تاني بالتوكن الجديد
     const _yuniFetch = window.fetch.bind(window);
     let reloginWait = null;
-    const REQ_ACTIONS = ['saveSale', 'saveCollection', 'addExpense', 'addPayroll', 'addCashEntry', 'addClient', 'closeDay', 'ccSaveVisit', 'ccSavePackage', 'ccTransfer', 'bkSave',
+    const REQ_ACTIONS = ['saveSale', 'savePending', 'confirmPending', 'deletePending', 'saveCollection', 'addExpense', 'addPayroll', 'addCashEntry', 'addClient', 'closeDay', 'ccSaveVisit', 'ccSavePackage', 'ccTransfer', 'bkSave',
       'savePurchase', 'stockMove', 'supplierPay', 'saveStockItem', 'saveSupplier', 'comAddRules'];
     function yuniReqId() { return Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 10) + Math.random().toString(36).slice(2, 10); }
     // سيرفر Google أحياناً بيعلّق طلب من غير رد (والطلب اللي بعده بيرجع في ثانيتين) — فبنقطع الطلب المعلّق ونعيده
@@ -5720,6 +5781,7 @@ loadData(true);
 
       if (pageId === 'pageAdd') {
         document.getElementById('btnPageAdd').classList.add('active');
+        pendLoad(true);   // عدد الفواتير المعلّقة على التاب
       } else if (pageId === 'pageCollections') {
         document.getElementById('btnPageCollections').classList.add('active');
       } else if (pageId === 'pageExpenses') {
@@ -6716,8 +6778,9 @@ loadData(true);
       calculateAll();
     }
 
-    function clearAllForm() {
+    function clearAllForm(keepPend) {
       saleReqId = null;
+      if (!keepPend) pendSetEdit(null);
       Object.keys(SALE_LAST_STAFF).forEach(k => delete SALE_LAST_STAFF[k]);   // الفاتورة الجديدة متاخدش موظف الفاتورة اللي فاتت
       form.reset();
       setTodayAsDefaultDate();
@@ -6881,16 +6944,161 @@ loadData(true);
         }
       };
 
-      // التحقق من التاريخ على مستوى الـ Frontend قبل الإرسال
-      const saleDateOk = isDateAllowed(entryDate);
-      if (!saleDateOk) {
-        openMasterPasswordModal(function(masterPass) {
-          doSubmitSale(payload, masterPass);
-        });
-        return;
-      }
-      doSubmitSale(payload, null);
+      // بتتحفظ معلّقة — التسجيل الفعلي (وتشييك التاريخ) عند التأكيد
+      pendSave(payload, pendUiSnapshot(selectedDocs, selectedSpecs), PEND_CONFIRM_AFTER);
+      PEND_CONFIRM_AFTER = false;
     });
+
+    // ══ الفواتير المعلّقة ══════════════════════════════════════
+    let PEND = { list: [], canAll: false, sel: new Set(), edit: null };
+    let PEND_CONFIRM_AFTER = false;
+    function pendEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function pendFmt(n) { return (Math.round(Number(n) * 100) / 100).toLocaleString('en'); }
+    function addTab(t) {
+      const pend = t === 'pend';
+      document.getElementById('addTabNew').classList.toggle('active', !pend);
+      document.getElementById('addTabPend').classList.toggle('active', pend);
+      document.getElementById('clinicForm').style.display = pend ? 'none' : '';
+      document.getElementById('pendPanel').style.display = pend ? '' : 'none';
+      document.getElementById('pendEditBanner').style.display = (!pend && PEND.edit) ? 'flex' : 'none';
+      if (pend) pendLoad();
+    }
+    // كل اللي محتاجينه عشان نرجّع الفاتورة في الفورم زي ما كانت
+    function pendUiSnapshot(docs, specs) {
+      return {
+        clientId: document.getElementById('clientIdHidden').value || '',
+        cart: [...cartItems.entries()], docs: docs || [], specs: specs || [], spec: (typeof SALE_SPEC !== 'undefined' ? SALE_SPEC : ''),
+        extraFee: document.getElementById('extraFee').value, discount: document.getElementById('discount').value, discountNote: document.getElementById('discountNote').value,
+        pays: { cash: document.getElementById('payCash').value, wallet: document.getElementById('payWallet').value, insta: document.getElementById('payInsta').value, pos: document.getElementById('payPOS').value }
+      };
+    }
+    async function pendSave(payload, ui, confirmAfter) {
+      const btn = document.getElementById('submitBtn'), btn2 = document.getElementById('pendConfirmEditBtn');
+      const orig = btn.innerHTML; btn.disabled = true; btn2.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري الحفظ...';
+      try {
+        const res = await (await apiPost({ action: 'savePending', id: PEND.edit ? PEND.edit.id : '', data: payload.data, ui: ui })).json();
+        if (res.status !== 'success') throw new Error(res.message || 'تعذر الحفظ');
+        const id = res.id;
+        clearAllForm();
+        if (confirmAfter) { await pendConfirm([id], true); }
+        else { alert('✅ ' + res.message); }
+        pendLoad(true);
+      } catch (e) {
+        alert('حدث خطأ أثناء الحفظ: ' + (e.message || e));
+      } finally { btn.disabled = false; btn2.disabled = false; btn.innerHTML = orig; }
+    }
+    function pendSubmitAndConfirm() { PEND_CONFIRM_AFTER = true; document.getElementById('clinicForm').requestSubmit(); }
+    async function pendLoad(silent) {
+      const box = document.getElementById('pendList');
+      if (!silent && box) box.innerHTML = '<div class="empty-msg"><i class="fas fa-spinner fa-spin"></i> جاري التحميل...</div>';
+      try {
+        const res = await (await apiGetAction({ action: 'pendingList' })).json();
+        if (res.status !== 'success') throw new Error(res.message || 'تعذر التحميل');
+        PEND.list = res.list || []; PEND.canAll = !!res.canAll;
+        const ids = new Set(PEND.list.map(p => p.id)); [...PEND.sel].forEach(i => { if (!ids.has(i)) PEND.sel.delete(i); });
+        const uf = document.getElementById('pendUserFilter'), cur = uf.value;
+        const users = [...new Set(PEND.list.map(p => p.user))].sort((a, b) => a.localeCompare(b, 'ar'));
+        uf.style.display = PEND.canAll && users.length > 1 ? '' : 'none';
+        uf.innerHTML = '<option value="">كل الموظفين</option>' + users.map(u => '<option' + (u === cur ? ' selected' : '') + '>' + pendEsc(u) + '</option>').join('');
+        pendRender();
+      } catch (e) { if (box && !silent) box.innerHTML = '<div class="empty-msg">' + pendEsc(e.message || e) + '</div>'; }
+    }
+    function pendVisible() {
+      const q = srchN(document.getElementById('pendSearch').value || ''), u = document.getElementById('pendUserFilter').value;
+      return PEND.list.filter(p => (!u || p.user === u) && (!q || srchN([p.id, p.client, p.services, p.user].join(' ')).indexOf(q) !== -1));
+    }
+    function pendRender() {
+      const c = document.getElementById('pendCount');
+      c.textContent = PEND.list.length; c.style.display = PEND.list.length ? '' : 'none';
+      const box = document.getElementById('pendList'); if (!box) return;
+      const list = pendVisible();
+      if (!list.length) { box.innerHTML = '<div class="empty-msg">' + (PEND.list.length ? 'مفيش نتايج' : 'مفيش فواتير معلّقة') + '</div>'; pendSelInfo(); return; }
+      box.innerHTML = list.map(p => {
+        const credit = p.net - p.paid, on = PEND.sel.has(p.id);
+        return '<div class="pend-item' + (on ? ' sel' : '') + '" data-id="' + pendEsc(p.id) + '">'
+          + '<input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="pendToggle(\'' + pendEsc(p.id) + '\', this.checked)">'
+          + '<div class="pi-main"><div class="pi-top"><span class="pi-id">' + pendEsc(p.id) + '</span>' + pendEsc(p.client) + ' <span class="pend-sub">' + pendEsc(p.date) + (PEND.canAll ? ' · ' + pendEsc(p.user) : '') + '</span></div>'
+          + '<div class="pi-svc" title="' + pendEsc(p.services) + '">' + pendEsc(p.services || '—') + '</div>'
+          + '<div class="pi-amt"><span>الصافي <b>' + pendFmt(p.net) + '</b></span><span>المدفوع <b>' + pendFmt(p.paid) + '</b></span>' + (Math.abs(credit) > 0.004 ? '<span>' + (credit > 0 ? 'المتبقي' : 'رصيد للعميل') + ' <b>' + pendFmt(Math.abs(credit)) + '</b></span>' : '')
+          + (p.updatedBy && p.updatedAt !== p.createdAt ? '<span class="pend-sub">آخر تعديل: ' + pendEsc(p.updatedBy) + ' ' + pendEsc(String(p.updatedAt).slice(11, 16)) + '</span>' : '') + '</div></div>'
+          + '<div class="pi-act"><button type="button" onclick="pendOpen(\'' + pendEsc(p.id) + '\')"><i class="fas fa-pen"></i> فتح وتعديل</button>'
+          + '<button type="button" class="ok" onclick="pendConfirm([\'' + pendEsc(p.id) + '\'])"><i class="fas fa-check"></i> تأكيد</button>'
+          + '<button type="button" class="del" onclick="pendDelete([\'' + pendEsc(p.id) + '\'])" title="حذف"><i class="fas fa-trash"></i></button></div></div>';
+      }).join('');
+      pendSelInfo();
+    }
+    function pendToggle(id, on) { if (on) PEND.sel.add(id); else PEND.sel.delete(id); const el = document.querySelector('.pend-item[data-id="' + id + '"]'); if (el) el.classList.toggle('sel', on); pendSelInfo(); }
+    function pendSelectAll(on) { pendVisible().forEach(p => { if (on) PEND.sel.add(p.id); else PEND.sel.delete(p.id); }); pendRender(); }
+    function pendSelected() { return [...PEND.sel]; }
+    function pendSelInfo() {
+      const n = PEND.sel.size, vis = pendVisible();
+      document.getElementById('pendSelInfo').textContent = n ? 'محدد ' + n + ' — إجمالي ' + pendFmt(PEND.list.filter(p => PEND.sel.has(p.id)).reduce((a, p) => a + p.net, 0)) : '';
+      document.getElementById('pendConfirmSel').disabled = !n; document.getElementById('pendDeleteSel').disabled = !n;
+      document.getElementById('pendSelAll').checked = vis.length > 0 && vis.every(p => PEND.sel.has(p.id));
+    }
+    async function pendConfirm(ids, quiet, pass) {
+      ids = (ids || []).filter(Boolean); if (!ids.length) return;
+      if (!quiet && !pass && !confirm('تأكيد ' + (ids.length === 1 ? 'الفاتورة ' + ids[0] : ids.length + ' فواتير') + '؟\nهتتسجل في المبيعات والنقدية.')) return;
+      try {
+        const body = { action: 'confirmPending', ids: ids }; if (pass) body.overridePassword = pass;
+        const res = await (await apiPost(body)).json();
+        if (res.needsPassword) { openMasterPasswordModal(p => pendConfirm(ids, true, p)); return; }
+        const okN = (res.results || []).filter(r => r.status === 'success').length;
+        if (okN) { salesMasterData = []; clientBalCache = {}; }
+        (res.results || []).forEach(r => { if (r.status === 'success') PEND.sel.delete(r.id); });
+        const needPass = (res.results || []).filter(r => r.needsPassword).map(r => r.id);
+        alert((okN ? '✅ ' : '⚠️ ') + (res.message || ''));
+        if (needPass.length && okN) openMasterPasswordModal(p => pendConfirm(needPass, true, p));
+      } catch (e) { alert('النت قطع قبل ما يوصل رد السيرفر — اعمل تحديث للمعلّق واتأكد قبل ما تأكد تاني.'); }
+      pendLoad(true);
+    }
+    async function pendDelete(ids) {
+      ids = (ids || []).filter(Boolean); if (!ids.length) return;
+      if (!confirm('حذف ' + (ids.length === 1 ? 'الفاتورة المعلّقة ' + ids[0] : ids.length + ' فواتير معلّقة') + '؟ (مش هتتسجل)')) return;
+      try {
+        const res = await (await apiPost({ action: 'deletePending', ids: ids })).json();
+        if (res.status !== 'success') throw new Error(res.message);
+        ids.forEach(i => PEND.sel.delete(i));
+        if (PEND.edit && ids.includes(PEND.edit.id)) clearAllForm();
+      } catch (e) { alert('تعذر الحذف: ' + (e.message || e)); }
+      pendLoad(true);
+    }
+    function pendSetEdit(p) {
+      PEND.edit = p ? { id: p.id, user: p.user } : null;
+      const b = document.getElementById('pendEditBanner'); if (!b) return;
+      b.style.display = p ? 'flex' : 'none';
+      if (p) { document.getElementById('pendEditId').textContent = p.id; document.getElementById('pendEditBy').textContent = '— سجّلها ' + p.user + (p.updatedBy && p.updatedBy !== p.user ? ' · آخر تعديل ' + p.updatedBy : ''); }
+      document.getElementById('pendConfirmEditBtn').style.display = p ? '' : 'none';
+      document.getElementById('submitBtn').innerHTML = p ? '<i class="fas fa-save"></i> حفظ التعديل (معلّقة)' : '<i class="fas fa-hourglass-half"></i> حفظ (معلّقة)';
+    }
+    // فتح الفاتورة المعلّقة في فورم الإضافة نفسه
+    function pendOpen(id) {
+      const p = PEND.list.find(x => x.id === id); if (!p) return;
+      const d = (p.data && p.data.data) || {}, ui = (p.data && p.data.ui) || {};
+      clearAllForm();
+      addTab('new');
+      document.getElementById('entryDate').value = d.trxDate || '';
+      selectClient('sale', ui.clientId || '', d.client || '');
+      cartItems.clear();
+      (ui.cart || []).forEach(([k, v]) => cartItems.set(k, v));
+      if (!ui.cart && d.services) d.services.forEach(s => cartItems.set(s.name, { name: s.name, price: Number(s.price) || 0, qty: Number(s.qty) || 1, lineDiscount: Number(s.lineDiscount) || 0, lineExtra: Number(s.lineExtra) || 0, staffName: s.staffName || '', staffType: s.staffType || '', speciality: s.speciality || '', category: s.category || '', persuasion: s.persuasion || '' }));
+      (ui.docs || []).forEach(v => { const cb = document.querySelector('.doc-cb[value="' + CSS.escape(v) + '"]'); if (cb) cb.checked = true; });
+      (ui.specs || []).forEach(v => { const cb = document.querySelector('.spec-cb[value="' + CSS.escape(v) + '"]'); if (cb) cb.checked = true; });
+      document.getElementById('extraFee').value = ui.extraFee != null ? ui.extraFee : (d.extra || '');
+      document.getElementById('discount').value = ui.discount != null ? ui.discount : (d.discount || '');
+      document.getElementById('discountNote').value = ui.discountNote != null ? ui.discountNote : (d.notes || '');
+      const pays = ui.pays || {}, pm = m => ((d.payments || []).find(x => x.method === m) || {}).amount || '';
+      document.getElementById('payCash').value = pays.cash != null ? pays.cash : pm('Cash');
+      document.getElementById('payWallet').value = pays.wallet != null ? pays.wallet : pm('Wallet');
+      document.getElementById('payInsta').value = pays.insta != null ? pays.insta : pm('InstaPay');
+      document.getElementById('payPOS').value = pays.pos != null ? pays.pos : pm('POS');
+      try { if (ui.spec) pickSaleSpec(ui.spec); else { renderSpecToggle(); } } catch (_) {}
+      renderCart(); try { syncServiceChecks(); } catch (_) {}
+      calculateAll();
+      pendSetEdit(p);
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+    function pendCancelEdit() { if (confirm('تخرج من تعديل الفاتورة المعلّقة؟ (التعديلات اللي ماتحفظتش هتضيع)')) clearAllForm(); }
 
     let saleReqId = null, collReqId = null;   // كود الفاتورة — بيتغير بس بعد ما تتحفظ
     function doSubmitSale(payload, overridePassword) {
