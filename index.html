@@ -8789,6 +8789,18 @@ loadData(true);
     // ── خدمات سريعة ──
     let svcSalesCache = null;
     let svcExpensesCache = null;
+    // الفلوس اللي خرجت من العهد في اليوم (سلف / مشتريات / سداد موردين) — بتتخصم من التقفيل
+    let cashOutCache = [];
+    let svcOutCache = [];
+    async function closingOutFetch(from, to) {
+      try {
+        const r = await (await fetch(SCRIPT_URL + '?action=closingOut&from=' + encodeURIComponent(from) + '&to=' + encodeURIComponent(to || from) + '&token=' + encodeURIComponent(sessionStorage.getItem('yuni_token') || '') + '&t=' + Date.now())).json();
+        return r.status === 'success' ? (r.data || []) : [];
+      } catch (_) { return []; }
+    }
+    // سطر من العهدة يخص الموظف ده: العهدة باسمه، أو (من غير عهدة — زي انستاباي) هو اللي سجّله
+    function closingOutOf(o, emp) { return o.custodian ? o.custodian === emp : o.user === emp; }
+    const CLOSE_OUT_AR = { Advance: 'سلفة', Purchase: 'مشتريات', SupplierPay: 'سداد مورد' };
     let svcDayClients = [];
     let cashSelectedUsers = []; // فارغة = كل الموظفين
     let cashAllUsersList = [];
@@ -8984,10 +8996,12 @@ loadData(true);
 
       try {
         const canSeeExpenses = can('Expenses', 'view');
-        const [salesResponse, expensesResponse] = await Promise.all([
+        const [salesResponse, expensesResponse, outData] = await Promise.all([
           apiRead('Sales', { from: from, to: to }),
-          canSeeExpenses ? apiRead('Expenses', { from: from, to: to }) : Promise.resolve(null)
+          canSeeExpenses ? apiRead('Expenses', { from: from, to: to }) : Promise.resolve(null),
+          closingOutFetch(from, to)
         ]);
+        cashOutCache = outData || [];
         const salesResult = await salesResponse.json();
         if (salesResult.status !== 'success' || !salesResult.data) throw new Error(salesResult.message || 'تعذر تحميل بيانات النقدية');
 
@@ -9073,7 +9087,17 @@ loadData(true);
         }
       });
 
-      // الصافي الفعلي (مبيعات - مصروفات) لكل الموظفين — يُستخدم دائماً عند الإغلاق
+      // المدفوع من العهد (سلف / مشتريات / سداد موردين) — بيتخصم زي المصروفات
+      const fullOut = { Cash: 0, Wallet: 0, InstaPay: 0, POS: 0 }, displayOut = { Cash: 0, Wallet: 0, InstaPay: 0, POS: 0 };
+      (cashOutCache || []).forEach(o => {
+        const d = new Date(o.date); d.setHours(12, 0, 0, 0);
+        if (isNaN(d) || d < from || d > to || !fullOut.hasOwnProperty(o.method)) return;
+        fullOut[o.method] += o.amount;
+        if (!hasFilter || cashSelectedUsers.some(u => closingOutOf(o, u))) displayOut[o.method] += o.amount;
+      });
+      ['Cash', 'Wallet', 'InstaPay', 'POS'].forEach(m => { fullExpenses[m] += fullOut[m]; displayExpenses[m] += displayOut[m]; });
+
+      // الصافي الفعلي (مبيعات - مصروفات - المدفوع من العهد) لكل الموظفين — يُستخدم دائماً عند الإغلاق
       cashFullTotals = {
         Cash: fullSales.Cash - fullExpenses.Cash,
         Wallet: fullSales.Wallet - fullExpenses.Wallet,
@@ -9096,8 +9120,10 @@ loadData(true);
         document.getElementById('cashAmt_' + m).innerText = displayNet[m].toFixed(2);
         const breakEl = document.getElementById('cashBreak_' + m);
         if (breakEl) {
+          const expOnly = displayExpenses[m] - displayOut[m];
           breakEl.innerHTML = displayExpenses[m] > 0
-            ? `مبيعات ${displaySales[m].toFixed(2)} <span class="exp-part">− مصروفات ${displayExpenses[m].toFixed(2)}</span>`
+            ? `مبيعات ${displaySales[m].toFixed(2)}` + (expOnly > 0 ? ` <span class="exp-part">− مصروفات ${expOnly.toFixed(2)}</span>` : '')
+              + (displayOut[m] > 0 ? ` <span class="exp-part">− من العهدة ${displayOut[m].toFixed(2)}</span>` : '')
             : '';
         }
       });
@@ -9105,10 +9131,14 @@ loadData(true);
       const grand = displayNet.Cash + displayNet.Wallet + displayNet.InstaPay + displayNet.POS;
       document.getElementById('cashGrandTotal').innerText = grand.toFixed(2) + ' ج.م';
 
-      const totalExpDisplay = displayExpenses.Cash + displayExpenses.Wallet + displayExpenses.InstaPay + displayExpenses.POS;
+      const totalOutDisplay = displayOut.Cash + displayOut.Wallet + displayOut.InstaPay + displayOut.POS;
+      const totalExpDisplay = displayExpenses.Cash + displayExpenses.Wallet + displayExpenses.InstaPay + displayExpenses.POS - totalOutDisplay;
       const expNoteEl = document.getElementById('cashExpensesDeductedNote');
       if (expNoteEl) {
-        expNoteEl.innerText = totalExpDisplay > 0 ? ('تم خصم مصروفات بإجمالي ' + totalExpDisplay.toFixed(2) + ' ج.م') : '';
+        const parts = [];
+        if (totalExpDisplay > 0) parts.push('مصروفات ' + totalExpDisplay.toFixed(2));
+        if (totalOutDisplay > 0) parts.push('مدفوع من العهدة (سلف/مشتريات) ' + totalOutDisplay.toFixed(2));
+        expNoteEl.innerText = parts.length ? ('تم خصم ' + parts.join(' + ') + ' ج.م') : '';
       }
 
       const noteEl = document.getElementById('cashFilterNote');
@@ -9365,12 +9395,17 @@ loadData(true);
         }
       });
 
-      // صافي كل طريقة (مبيعات - مصروفات)
+      // المدفوع من عهدة الموظفة في اليوم (سلف / مشتريات / سداد موردين)
+      const empOut = (cashOutCache || []).filter(o => o.date === from && closingOutOf(o, employeeName));
+      const empOutByMethod = { Cash: 0, Wallet: 0, InstaPay: 0, POS: 0 };
+      empOut.forEach(o => { if (empOutByMethod.hasOwnProperty(o.method)) empOutByMethod[o.method] += o.amount; });
+      const totalOut = empOut.reduce((s, o) => s + o.amount, 0);
+      // صافي كل طريقة (مبيعات - مصروفات - المدفوع من العهدة)
       const empNetByMethod = {
-        Cash:     empSalesByMethod.Cash     - empExpByMethod.Cash,
-        Wallet:   empSalesByMethod.Wallet   - empExpByMethod.Wallet,
-        InstaPay: empSalesByMethod.InstaPay - empExpByMethod.InstaPay,
-        POS:      empSalesByMethod.POS      - empExpByMethod.POS,
+        Cash:     empSalesByMethod.Cash     - empExpByMethod.Cash     - empOutByMethod.Cash,
+        Wallet:   empSalesByMethod.Wallet   - empExpByMethod.Wallet   - empOutByMethod.Wallet,
+        InstaPay: empSalesByMethod.InstaPay - empExpByMethod.InstaPay - empOutByMethod.InstaPay,
+        POS:      empSalesByMethod.POS      - empExpByMethod.POS      - empOutByMethod.POS,
       };
       const grandNet = Object.values(empNetByMethod).reduce((s, v) => s + v, 0);
 
@@ -9393,6 +9428,15 @@ loadData(true);
           msg += `   ${prefix} ${methodAr[m]}: ${fmt(empExpByMethod[m])} ج.م\n`;
         });
         msg += `📌 إجمالي المصروفات: ${fmt(totalExpenses)} ج.م\n`;
+      }
+      if (totalOut > 0) {
+        msg += `${'─'.repeat(30)}\n`;
+        msg += `💸 مدفوع من العهدة:\n`;
+        empOut.forEach((o, i, arr) => {
+          const prefix = i === arr.length - 1 ? '└' : '├';
+          msg += `   ${prefix} ${CLOSE_OUT_AR[o.type] || o.type} — ${String(o.statement || '').replace(/^سلفة - /, '')}: ${fmt(o.amount)} ج.م${o.method !== 'Cash' ? ' (' + methodAr[o.method] + ')' : ''}\n`;
+        });
+        msg += `📌 إجمالي المدفوع من العهدة: ${fmt(totalOut)} ج.م\n`;
       }
 
       // 3) المبيعات حسب طريقة الدفع
@@ -9512,7 +9556,8 @@ loadData(true);
       const orig = btn.innerHTML;
       btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التحميل...';
       try {
-        const [salesRes, expRes] = await Promise.all([apiRead('Sales', { from: dateStr, to: dateStr }), apiRead('Expenses', { from: dateStr, to: dateStr })]);
+        const [salesRes, expRes, outData] = await Promise.all([apiRead('Sales', { from: dateStr, to: dateStr }), apiRead('Expenses', { from: dateStr, to: dateStr }), closingOutFetch(dateStr, dateStr)]);
+        svcOutCache = outData || [];
         const salesJson = await salesRes.json();
         if (salesJson.status !== 'success') throw new Error(salesJson.message || 'تعذر تحميل بيانات المبيعات.');
         svcSalesCache = salesJson.data || [];
@@ -9644,11 +9689,15 @@ loadData(true);
         const amount = parseFloat(row['Net Total'] || 0);
         if (amount > 0 && empExpByMethod.hasOwnProperty(method)) empExpByMethod[method] += amount;
       });
+      const empOut = (svcOutCache || []).filter(o => o.date === dateStr && closingOutOf(o, employeeName));
+      const empOutByMethod = { Cash: 0, Wallet: 0, InstaPay: 0, POS: 0 };
+      empOut.forEach(o => { if (empOutByMethod.hasOwnProperty(o.method)) empOutByMethod[o.method] += o.amount; });
+      const totalOut = empOut.reduce((s, o) => s + o.amount, 0);
       const empNetByMethod = {
-        Cash: empSalesByMethod.Cash - empExpByMethod.Cash,
-        Wallet: empSalesByMethod.Wallet - empExpByMethod.Wallet,
-        InstaPay: empSalesByMethod.InstaPay - empExpByMethod.InstaPay,
-        POS: empSalesByMethod.POS - empExpByMethod.POS,
+        Cash: empSalesByMethod.Cash - empExpByMethod.Cash - empOutByMethod.Cash,
+        Wallet: empSalesByMethod.Wallet - empExpByMethod.Wallet - empOutByMethod.Wallet,
+        InstaPay: empSalesByMethod.InstaPay - empExpByMethod.InstaPay - empOutByMethod.InstaPay,
+        POS: empSalesByMethod.POS - empExpByMethod.POS - empOutByMethod.POS,
       };
       const grandNet = Object.values(empNetByMethod).reduce((s, v) => s + v, 0);
 
@@ -9688,6 +9737,15 @@ loadData(true);
           msg += `   ${prefix} ${methodAr[m]}: ${fmt(empExpByMethod[m])} ج.م\n`;
         });
         msg += `📌 إجمالي المصروفات: ${fmt(totalExpenses)} ج.م\n`;
+      }
+      if (totalOut > 0) {
+        msg += `${'─'.repeat(30)}\n`;
+        msg += `💸 مدفوع من العهدة:\n`;
+        empOut.forEach((o, i, arr) => {
+          const prefix = i === arr.length - 1 ? '└' : '├';
+          msg += `   ${prefix} ${CLOSE_OUT_AR[o.type] || o.type} — ${String(o.statement || '').replace(/^سلفة - /, '')}: ${fmt(o.amount)} ج.م${o.method !== 'Cash' ? ' (' + methodAr[o.method] + ')' : ''}\n`;
+        });
+        msg += `📌 إجمالي المدفوع من العهدة: ${fmt(totalOut)} ج.م\n`;
       }
 
       msg += `${'─'.repeat(30)}\n`;
