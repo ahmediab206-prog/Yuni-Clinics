@@ -117,7 +117,12 @@
     .cart-table td { padding:7px 8px; border-bottom:1px solid var(--border-color); vertical-align:middle; background:#fff; }
     .cart-table tbody tr:last-child td { border-bottom:none; }
     .cart-table tbody tr:nth-child(even) td { background:#FAFAF7; }
-    .cart-qty-input  { width:54px;  padding:5px 7px; border:1.5px solid var(--border-color); border-radius:7px; font-size:13px; text-align:center; background:#fff; }
+    .cart-qty-input  { width:84px;  padding:7px 8px; border:1.5px solid var(--border-color); border-radius:8px; font-size:15px; font-weight:800; text-align:center; background:#fff; color:#2d2d2d; direction:ltr; }
+    /* أسهم الزيادة والنقص كانت بتاكل نص الخانة، والضغطة عليها بالغلط كانت بتنقّص الكمية (ولحد السالب = مرتجع) */
+    .cart-qty-input::-webkit-outer-spin-button, .cart-qty-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .cart-qty-input { -moz-appearance: textfield; appearance: textfield; }
+    .cart-qty-input.neg { border-color: #C5221F; background: #FDECEA; color: #C5221F; }
+    tr.cart-row-neg .cart-line-total { color: #C5221F; }
     .cart-adj-input  { width:72px;  padding:5px 7px; border:1.5px solid var(--border-color); border-radius:7px; font-size:13px; text-align:center; background:#fff; }
     .cart-qty-input:focus, .cart-adj-input:focus { border-color:var(--primary-green); outline:none; }
     .cart-line-total { font-weight:700; color:var(--primary-green); white-space:nowrap; }
@@ -621,7 +626,7 @@
     .edit-invoice-card { padding: 14px; border-radius: 12px; }
     .edit-invoice-card h3 { font-size: 16px !important; margin-bottom: 14px !important; }
   }
-  .edit-invoice-card .cart-qty-input { width: 60px !important; font-size: 13px !important; padding: 5px 6px !important; }
+  .edit-invoice-card .cart-qty-input { width: 80px !important; font-size: 14px !important; padding: 6px 6px !important; }
   .edit-invoice-card .cart-adj-input { width: 75px !important; font-size: 13px !important; padding: 5px 6px !important; }
   .edit-invoice-card .cart-table { font-size: 13px !important; }
   .edit-invoice-card .cart-table th { font-size: 12px !important; padding: 8px 6px !important; }
@@ -6658,7 +6663,7 @@ loadData(true);
             <td class="cart-line-total">${lineTotal.toFixed(2)} ج.م</td></tr>`;
           return;
         }
-        html += `<tr data-name="${escCart(name)}">
+        html += `<tr data-name="${escCart(name)}"${item.qty < 0 ? ' class="cart-row-neg"' : ''}>
           <td style="text-align:center;">
             <button type="button" class="cart-remove-btn" onclick="removeCartItem('${escCart(name)}')" title="حذف">
               <i class="fas fa-times-circle"></i>
@@ -6673,8 +6678,9 @@ loadData(true);
             </select>
           </td>
           <td style="text-align:center;">
-            <input type="number" class="cart-qty-input" step="1" value="${item.qty}"
-              onchange="updateCartField('${escCart(name)}','qty',this.value)"
+            <input type="number" inputmode="numeric" class="cart-qty-input${item.qty < 0 ? ' neg' : ''}" step="1" value="${item.qty}" title="${item.qty < 0 ? 'كمية بالسالب = مرتجع' : 'الكمية'}"
+              onfocus="this.select()" onwheel="this.blur()"
+              onchange="updateCartField('${escCart(name)}','qty',this.value,true)"
               oninput="updateCartField('${escCart(name)}','qty',this.value)">
           </td>
           <td style="text-align:center; color:#555;">${item.price.toFixed(2)}</td>
@@ -6704,11 +6710,24 @@ loadData(true);
       document.getElementById('cartSubtotal').innerText = subtotal.toFixed(2);
     }
 
-    function updateCartField(name, field, val) {
+    function updateCartField(name, field, val, done) {
       const item = cartItems.get(name);
       if (!item) return;
       if (field === 'qty') {
-        const q = Math.round(parseFloat(val)); item.qty = (isNaN(q) || q === 0) ? 1 : q; // يقبل سالب (مرتجع)
+        // وهو بيكتب: الخانة فاضية أو "-" لسه مكتملتش — مانغيرش اللي مكتوب، والحساب يفضل على آخر كمية صح
+        const raw = String(val == null ? '' : val).trim();
+        const q = Math.round(parseFloat(raw));
+        if (raw === '' || raw === '-' || isNaN(q) || q === 0) {
+          if (!done) return;
+          item.qty = item.qty || 1;
+        } else item.qty = q;                       // يقبل سالب (مرتجع)
+        const row0 = document.querySelector(`#cartBody tr[data-name="${escCart(name)}"]`);
+        const inp = row0 && row0.querySelector('.cart-qty-input');
+        if (inp) {
+          inp.classList.toggle('neg', item.qty < 0); row0.classList.toggle('cart-row-neg', item.qty < 0);
+          inp.title = item.qty < 0 ? 'كمية بالسالب = مرتجع' : 'الكمية';
+          if (done && String(item.qty) !== raw) inp.value = item.qty;   // لما يخلص: نعرض الكمية اللي اتحسبت فعلاً (2.5 ← 3)
+        }
       } else if (field === 'staffName') {
         item.staffName = val;
       } else {
@@ -10335,8 +10354,9 @@ loadData(true);
             </select>
           </td>
           <td>
-            <input type="number" class="cart-qty-input" value="${row.qty}" step="0.01"
-              oninput="editServiceRows[${idx}].qty = parseFloat(this.value)||1; recalcEditSummary(); updateEditRowTotal(this.closest('tr'), ${idx});">
+            <input type="number" inputmode="decimal" class="cart-qty-input" value="${row.qty}" step="0.01" onfocus="this.select()" onwheel="this.blur()"
+              oninput="if (this.value.trim() === '' || this.value.trim() === '-') return; editServiceRows[${idx}].qty = parseFloat(this.value)||1; this.classList.toggle('neg', editServiceRows[${idx}].qty < 0); recalcEditSummary(); updateEditRowTotal(this.closest('tr'), ${idx});"
+              onchange="if (!(parseFloat(this.value))) this.value = editServiceRows[${idx}].qty;">
           </td>
           <td>
             <input type="number" class="cart-adj-input" value="${row.price}" min="0"
