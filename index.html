@@ -185,6 +185,19 @@
     .badge { background-color: var(--light-green); color: var(--primary-green); padding: 6px 14px; border-radius: 20px; font-size: 13px; font-weight: 700; }
     
     .global-search-bar { display: flex; gap: 10px; margin-bottom: 15px; align-items: center; }
+    .dt-tree { display: flex; flex-direction: column; gap: 1px; }
+    .dt-tree .dt-row { display: flex; align-items: center; gap: 4px; padding: 3px 2px; border-radius: 6px; }
+    .dt-tree .dt-row:hover, .dt-tree .dt-d:hover { background: #F4F1E8; }
+    .dt-tree .dt-row label { display: inline-flex; align-items: center; gap: 6px; cursor: pointer; flex: 1; }
+    .dt-tree .dt-tg { width: 18px; height: 18px; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; color: var(--primary-green); flex: none; font-size: 11px; }
+    .dt-tree .dt-tg::before { content: '◀'; transition: transform .15s; display: inline-block; }
+    .dt-tree .dt-node.open > .dt-row .dt-tg::before { transform: rotate(-90deg); }
+    .dt-tree .dt-kids { display: none; padding-inline-start: 20px; }
+    .dt-tree .dt-node.open > .dt-kids { display: block; }
+    .dt-tree .dt-d { display: flex; align-items: center; gap: 6px; padding: 3px 2px 3px 0; padding-inline-start: 22px; cursor: pointer; border-radius: 6px; }
+    .dt-tree .dt-vals { display: none; }
+    .dt-tree .dt-n { color: #9A9F8A; font-size: 11px; }
+    .dt-tree .dt-other { border-top: 1px dashed var(--border-color); margin-top: 6px; padding-top: 6px; }
     .pend-tabs { display: flex; gap: 8px; margin: -6px 0 16px; background: #F4F1E8; padding: 5px; border-radius: 12px; }
     .pend-tab { flex: 1; border: 0; background: transparent; padding: 10px 12px; border-radius: 9px; font-family: inherit; font-weight: 800; color: #6B705C; cursor: pointer; font-size: 14px; display: inline-flex; gap: 8px; align-items: center; justify-content: center; }
     .pend-tab.active { background: var(--primary-green); color: #fff; box-shadow: 0 3px 10px rgba(24,66,50,.2); }
@@ -7909,31 +7922,97 @@ loadData(true);
 
       renderConditionInputs(colType, existingCond.val1, existingCond.val2);
 
+      // القيم من الصفوف الظاهرة بس (بعد البحث وفلاتر الأعمدة التانية) — زي الإكسيل
       let uniqueVals = new Set();
-      salesMasterData.forEach((row, idx) => {
-        let val = getMappedValue(row, colName, salesMasterData.length - idx);
-        uniqueVals.add(val.toString().trim());
+      salesFilteredRows(colName).forEach(item => {
+        const v = item[colName];
+        uniqueVals.add(v === undefined || v === null ? '' : v.toString().trim());
       });
 
       const cbList = document.getElementById('popupCheckboxList');
       cbList.innerHTML = '';
       document.getElementById('popupSearchInput').value = '';
-      document.getElementById('popupSelectAllCB').checked = true;
 
       if (!activeColumnFilters[colName]) {
         activeColumnFilters[colName] = {};
         uniqueVals.forEach(val => { activeColumnFilters[colName][val] = true; });
       }
 
-      cbList.innerHTML = Array.from(uniqueVals).sort().map(val => {
-        const isChecked = activeColumnFilters[colName][val] !== false;
-        return `<label class="popup-cb-item">
-            <input type="checkbox" class="popup-val-cb" value="${val}" ${isChecked ? 'checked' : ''} onchange="updateSelectAllState()">
-            <span>${val === "" ? "(فارغ)" : val}</span>
-          </label>`;
-      }).join('');
+      if (colType === 'date') {
+        cbList.innerHTML = dtTreeHtml(Array.from(uniqueVals), val => activeColumnFilters[colName][val] !== false);
+        dtSyncAll();
+      } else {
+        const sorted = Array.from(uniqueVals).sort((a, b) => (colType === 'number' && a !== '' && b !== '') ? (parseFloat(a) - parseFloat(b)) : a.localeCompare(b, 'ar', { numeric: true }));
+        cbList.innerHTML = sorted.map(val => {
+          const isChecked = activeColumnFilters[colName][val] !== false;
+          return `<label class="popup-cb-item">
+              <input type="checkbox" class="popup-val-cb" value="${dtEsc(val)}" ${isChecked ? 'checked' : ''} onchange="updateSelectAllState()">
+              <span>${val === "" ? "(فارغ)" : dtEsc(val)}</span>
+            </label>`;
+        }).join('');
+      }
+      updateSelectAllState();
 
       document.getElementById('filterModalOverlay').classList.add('active');
+    }
+
+    // ── فلتر التاريخ زي الإكسيل: سنة ← شهر ← يوم
+    const DT_MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+    const DT_MON_EN = { jan: 0, feb: 1, mar: 2, apr: 3, may: 4, jun: 5, jul: 6, aug: 7, sep: 8, oct: 9, nov: 10, dec: 11 };
+    function dtEsc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    // بيفهم: 2026-12-23 / 2026-12-23 14:30 / 23-Dec-26 / 23/12/2026 / أي تاريخ يفهمه المتصفح
+    function dtParse(s) {
+      s = String(s || '').trim(); if (!s) return null;
+      if (/^\d{4}-\d{2}-\d{2}T.*(Z|[+-]\d{2}:?\d{2})$/.test(s)) { const z = new Date(s); if (!isNaN(z)) return { y: z.getFullYear(), m: z.getMonth(), d: z.getDate() }; }   // ISO بتوقيت عالمي ← يوم محلي
+      let m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+      if (m) return { y: +m[1], m: +m[2] - 1, d: +m[3] };
+      m = s.match(/^(\d{1,2})[-\s\/]([A-Za-z]{3})[A-Za-z]*[-\s\/](\d{2,4})/);
+      if (m && DT_MON_EN[m[2].toLowerCase()] !== undefined) { let y = +m[3]; if (y < 100) y += 2000; return { y: y, m: DT_MON_EN[m[2].toLowerCase()], d: +m[1] }; }
+      m = s.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/);
+      if (m) return { y: +m[3], m: +m[2] - 1, d: +m[1] };
+      const d = new Date(s); if (!isNaN(d)) return { y: d.getFullYear(), m: d.getMonth(), d: d.getDate() };
+      return null;
+    }
+    function dtTreeHtml(vals, isOn) {
+      const tree = {}, other = [];
+      vals.forEach(v => {
+        const p = dtParse(v);
+        if (!p) { other.push(v); return; }
+        ((tree[p.y] = tree[p.y] || {})[p.m] = tree[p.y][p.m] || {});
+        (tree[p.y][p.m][p.d] = tree[p.y][p.m][p.d] || []).push(v);
+      });
+      const valCbs = list => list.map(v => '<input type="checkbox" class="popup-val-cb" value="' + dtEsc(v) + '"' + (isOn(v) ? ' checked' : '') + '>').join('');
+      const years = Object.keys(tree).map(Number).sort((a, b) => b - a);
+      let h = '<div class="dt-tree">';
+      years.forEach((y, yi) => {
+        h += '<div class="dt-node dt-y' + (yi === 0 ? ' open' : '') + '"><div class="dt-row"><span class="dt-tg" onclick="dtToggle(this)"></span><label><input type="checkbox" class="dt-cb" onchange="dtCheck(this)"> <b>' + y + '</b></label></div><div class="dt-kids">';
+        Object.keys(tree[y]).map(Number).sort((a, b) => b - a).forEach(mo => {
+          h += '<div class="dt-node dt-m"><div class="dt-row"><span class="dt-tg" onclick="dtToggle(this)"></span><label><input type="checkbox" class="dt-cb" onchange="dtCheck(this)"> ' + DT_MONTHS_AR[mo] + ' <span class="dt-n">' + (mo + 1) + '</span></label></div><div class="dt-kids">';
+          Object.keys(tree[y][mo]).map(Number).sort((a, b) => b - a).forEach(d => {
+            const list = tree[y][mo][d];
+            const key = y + '-' + String(mo + 1).padStart(2, '0') + '-' + String(d).padStart(2, '0');
+            h += '<label class="popup-cb-item dt-d" data-key="' + key + ' ' + d + ' ' + DT_MONTHS_AR[mo] + ' ' + y + '"><input type="checkbox" class="dt-cb dt-day" onchange="dtCheck(this)"> <span>' + d + '</span>'
+              + (list.length > 1 ? ' <span class="dt-n">(' + list.length + ')</span>' : '') + '<span class="dt-vals">' + valCbs(list) + '</span></label>';
+          });
+          h += '</div></div>';
+        });
+        h += '</div></div>';
+      });
+      if (other.length) h += '<div class="dt-other">' + other.sort().map(v => '<label class="popup-cb-item"><input type="checkbox" class="popup-val-cb" value="' + dtEsc(v) + '"' + (isOn(v) ? ' checked' : '') + ' onchange="updateSelectAllState()"> <span>' + (v === '' ? '(فارغ)' : dtEsc(v)) + '</span></label>').join('') + '</div>';
+      return h + '</div>';
+    }
+    function dtToggle(el) { el.closest('.dt-node').classList.toggle('open'); }
+    function dtCheck(cb) {
+      const node = cb.classList.contains('dt-day') ? cb.closest('.dt-d') : cb.closest('.dt-node');
+      node.querySelectorAll('.popup-val-cb').forEach(v => { if (!v.closest('.popup-cb-item') || v.closest('.popup-cb-item').style.display !== 'none') v.checked = cb.checked; });
+      dtSyncAll(); updateSelectAllState();
+    }
+    // حالة كل يوم/شهر/سنة من القيم اللي جواها (متعلّم / مش متعلّم / جزء)
+    function dtSyncAll() {
+      const st = el => { const all = el.querySelectorAll('.popup-val-cb'), on = el.querySelectorAll('.popup-val-cb:checked'); return { all: all.length, on: on.length }; };
+      const set = (cb, s) => { cb.checked = s.all > 0 && s.on === s.all; cb.indeterminate = s.on > 0 && s.on < s.all; };
+      document.querySelectorAll('#popupCheckboxList .dt-d').forEach(d => set(d.querySelector('.dt-day'), st(d)));
+      document.querySelectorAll('#popupCheckboxList .dt-node').forEach(n => set(n.querySelector(':scope > .dt-row .dt-cb'), st(n)));
     }
 
     function renderConditionInputs(colType, val1 = '', val2 = '') {
@@ -7974,10 +8053,18 @@ loadData(true);
 
     function filterPopupCheckboxes() {
       const search = document.getElementById('popupSearchInput').value.toLowerCase();
+      const tree = document.querySelector('#popupCheckboxList .dt-tree');
       document.querySelectorAll('.popup-cb-item').forEach(item => {
-        const text = item.querySelector('span').innerText.toLowerCase();
+        const text = ((item.dataset.key || '') + ' ' + item.querySelector('span').innerText).toLowerCase();
         item.style.display = text.includes(search) ? 'flex' : 'none';
       });
+      if (tree) {   // نفتح الشهور والسنين اللي فيها نتايج، ونخفي الفاضية
+        tree.querySelectorAll('.dt-m, .dt-y').forEach(n => {
+          const any = [...n.querySelectorAll('.dt-d')].some(d => d.style.display !== 'none');
+          n.style.display = any ? '' : 'none';
+          if (search) n.classList.toggle('open', any);
+        });
+      }
     }
 
     function toggleSelectAllPopup(element) {
@@ -7988,12 +8075,16 @@ loadData(true);
           item.checked = cb.checked;
         }
       });
+      if (document.querySelector('#popupCheckboxList .dt-tree')) dtSyncAll();
     }
 
     function updateSelectAllState() {
       const allCBs = document.querySelectorAll('.popup-val-cb');
       const checkedCBs = document.querySelectorAll('.popup-val-cb:checked');
-      document.getElementById('popupSelectAllCB').checked = allCBs.length === checkedCBs.length;
+      const sa = document.getElementById('popupSelectAllCB');
+      sa.checked = allCBs.length === checkedCBs.length;
+      sa.indeterminate = checkedCBs.length > 0 && checkedCBs.length < allCBs.length;
+      if (document.querySelector('#popupCheckboxList .dt-tree')) dtSyncAll();
     }
 
     function popupSort(direction) {
@@ -8022,6 +8113,7 @@ loadData(true);
 
     function closePopup() {
       document.getElementById('filterModalOverlay').classList.remove('active');
+      document.getElementById('popupSelectAllCB').indeterminate = false;
       currentOpenCol = null;
     }
 
@@ -8131,6 +8223,32 @@ loadData(true);
         return;
       }
 
+      let mappedRows = salesFilteredRows(null);
+
+      if (currentSortColumn) {
+        mappedRows.sort((a, b) => {
+          let valA = a[currentSortColumn];
+          let valB = b[currentSortColumn];
+
+          if (!isNaN(valA) && !isNaN(valB)) {
+            valA = parseFloat(valA);
+            valB = parseFloat(valB);
+          } else {
+            valA = valA.toString().toLowerCase();
+            valB = valB.toString().toLowerCase();
+          }
+
+          if (valA < valB) return currentSortDirection === 'asc' ? -1 : 1;
+          if (valA > valB) return currentSortDirection === 'asc' ? 1 : -1;
+          return 0;
+        });
+      }
+
+      renderSalesTable(mappedRows);
+    }
+
+    // الصفوف بعد البحث وكل الفلاتر — ما عدا فلتر عمود واحد (عشان قايمة فلتر العمود تجيب القيم الظاهرة بس زي الإكسيل)
+    function salesFilteredRows(excludeCol) {
       const globalSearchVal = srchN(document.getElementById('globalSearchInput').value);
 
       let mappedRows = salesMasterData.slice().reverse().map((row, idx) => {
@@ -8167,6 +8285,7 @@ loadData(true);
       }
 
       Object.keys(activeColumnFilters).forEach(colName => {
+        if (colName === excludeCol) return;
         const colFilters = activeColumnFilters[colName];
         if (colFilters) {
           mappedRows = mappedRows.filter(item => {
@@ -8177,6 +8296,7 @@ loadData(true);
       });
 
       Object.keys(activeConditions).forEach(colName => {
+        if (colName === excludeCol) return;
         const cond = activeConditions[colName];
         if (cond && cond.op && cond.op !== 'none' && cond.val1 !== '') {
           
@@ -8224,26 +8344,7 @@ loadData(true);
         }
       });
 
-      if (currentSortColumn) {
-        mappedRows.sort((a, b) => {
-          let valA = a[currentSortColumn];
-          let valB = b[currentSortColumn];
-
-          if (!isNaN(valA) && !isNaN(valB)) {
-            valA = parseFloat(valA);
-            valB = parseFloat(valB);
-          } else {
-            valA = valA.toString().toLowerCase();
-            valB = valB.toString().toLowerCase();
-          }
-
-          if (valA < valB) return currentSortDirection === 'asc' ? -1 : 1;
-          if (valA > valB) return currentSortDirection === 'asc' ? 1 : -1;
-          return 0;
-        });
-      }
-
-      renderSalesTable(mappedRows);
+      return mappedRows;
     }
 
     function renderSalesTable(data) {
