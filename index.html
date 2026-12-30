@@ -7753,29 +7753,10 @@ loadData(true);
       condOperator.value = existingCond.op;
       renderConditionInputs(colType, existingCond.val1, existingCond.val2);
 
-      let uniqueVals = new Set();
-      expensesMasterData.forEach((row, idx) => {
-        const mapped = getExpMapped(row, idx + 1);
-        uniqueVals.add((mapped[colName] !== undefined ? mapped[colName] : '').toString().trim());
-      });
-
-      const cbList = document.getElementById('popupCheckboxList');
-      cbList.innerHTML = '';
-      document.getElementById('popupSearchInput').value = '';
-      document.getElementById('popupSelectAllCB').checked = true;
-
-      if (!expActiveFilters[colName]) {
-        expActiveFilters[colName] = {};
-        uniqueVals.forEach(v => { expActiveFilters[colName][v] = true; });
-      }
-
-      cbList.innerHTML = Array.from(uniqueVals).sort().map(val => {
-        const isChecked = expActiveFilters[colName][val] !== false;
-        return `<label class="popup-cb-item">
-            <input type="checkbox" class="popup-val-cb" value="${val}" ${isChecked ? 'checked' : ''} onchange="updateSelectAllState()">
-            <span>${val === '' ? '(فارغ)' : val}</span>
-          </label>`;
-      }).join('');
+      // القيم من الصفوف الظاهرة بس (بعد البحث وفلاتر الأعمدة التانية)
+      const expRowsVis = popupRowsExcept((expensesMasterData || []).slice().reverse().map((row, idx) => getExpMapped(row, expensesMasterData.length - idx)),
+        document.getElementById('expensesGlobalSearch').value, expActiveFilters, expActiveConditions, (r, c) => r[c], expNumericCols, expDateCols, colName);
+      popupFillValues(colName, colType, expRowsVis.map(r => r[colName]), expActiveFilters);
 
       document.querySelector('.popup-btn-ok').onclick = function() { applyExpPopupFilter(); };
       document.getElementById('filterModalOverlay').classList.add('active');
@@ -7929,31 +7910,50 @@ loadData(true);
         uniqueVals.add(v === undefined || v === null ? '' : v.toString().trim());
       });
 
-      const cbList = document.getElementById('popupCheckboxList');
-      cbList.innerHTML = '';
-      document.getElementById('popupSearchInput').value = '';
-
-      if (!activeColumnFilters[colName]) {
-        activeColumnFilters[colName] = {};
-        uniqueVals.forEach(val => { activeColumnFilters[colName][val] = true; });
-      }
-
-      if (colType === 'date') {
-        cbList.innerHTML = dtTreeHtml(Array.from(uniqueVals), val => activeColumnFilters[colName][val] !== false);
-        dtSyncAll();
-      } else {
-        const sorted = Array.from(uniqueVals).sort((a, b) => (colType === 'number' && a !== '' && b !== '') ? (parseFloat(a) - parseFloat(b)) : a.localeCompare(b, 'ar', { numeric: true }));
-        cbList.innerHTML = sorted.map(val => {
-          const isChecked = activeColumnFilters[colName][val] !== false;
-          return `<label class="popup-cb-item">
-              <input type="checkbox" class="popup-val-cb" value="${dtEsc(val)}" ${isChecked ? 'checked' : ''} onchange="updateSelectAllState()">
-              <span>${val === "" ? "(فارغ)" : dtEsc(val)}</span>
-            </label>`;
-        }).join('');
-      }
-      updateSelectAllState();
+      popupFillValues(colName, colType, [...uniqueVals], activeColumnFilters);
 
       document.getElementById('filterModalOverlay').classList.add('active');
+    }
+
+    // ── مشترك لكل جداول الموقع: قايمة الفلتر من الصفوف الظاهرة بس (البحث + فلاتر الأعمدة التانية) زي الإكسيل
+    function popupRowsExcept(rows, gq, filters, conds, getVal, numCols, dateCols, excludeCol) {
+      gq = srchN(gq || '');
+      if (gq) rows = rows.filter(r => Object.values(r).some(v => srchN(v).includes(gq)));
+      Object.keys(filters || {}).forEach(col => {
+        if (col === excludeCol || !filters[col]) return;
+        const f = filters[col];
+        rows = rows.filter(r => { const v = getVal(r, col); return f[v === undefined || v === null ? '' : v.toString().trim()] !== false; });
+      });
+      Object.keys(conds || {}).forEach(col => {
+        const c = conds[col];
+        if (col === excludeCol || !c || !c.op || c.op === 'none' || c.val1 === '') return;
+        const isNum = (numCols || []).includes(col), isDate = (dateCols || []).includes(col);
+        rows = rows.filter(r => {
+          const iv = getVal(r, col);
+          if (isNum) { const v = parseFloat(iv) || 0, a = parseFloat(c.val1) || 0, b = parseFloat(c.val2) || 0; return c.op === 'equals' ? v === a : c.op === 'greater' ? v > a : c.op === 'less' ? v < a : c.op === 'between' ? (v >= a && v <= b) : true; }
+          if (isDate) { const v = new Date(iv).setHours(0, 0, 0, 0), a = new Date(c.val1).setHours(0, 0, 0, 0), b = c.val2 ? new Date(c.val2).setHours(0, 0, 0, 0) : null; if (isNaN(v)) return false; return c.op === 'equals' ? v === a : c.op === 'greater' ? v > a : c.op === 'less' ? v < a : c.op === 'between' ? (v >= a && v <= b) : true; }
+          const s = (iv || '').toString().toLowerCase(), t = c.val1.toLowerCase();
+          return c.op === 'contains' ? s.includes(t) : c.op === 'notContains' ? !s.includes(t) : c.op === 'startsWith' ? s.startsWith(t) : c.op === 'endsWith' ? s.endsWith(t) : c.op === 'equals' ? s === t : true;
+        });
+      });
+      return rows;
+    }
+    // يرسم قايمة القيم في الـ popup (والتاريخ شجرة سنة ← شهر ← يوم) — filters[col] بيتملى أول مرة بالقيم الظاهرة
+    function popupFillValues(colName, colType, vals, filters) {
+      const uniq = [...new Set(vals.map(v => v === undefined || v === null ? '' : v.toString().trim()))];
+      const cbList = document.getElementById('popupCheckboxList');
+      document.getElementById('popupSearchInput').value = '';
+      if (!filters[colName]) { filters[colName] = {}; uniq.forEach(v => { filters[colName][v] = true; }); }
+      const isOn = v => filters[colName][v] !== false;
+      if (colType === 'date') { cbList.innerHTML = dtTreeHtml(uniq, isOn); }
+      else {
+        const sorted = uniq.sort((a, b) => (colType === 'number' && a !== '' && b !== '') ? (parseFloat(String(a).replace(/,/g, '')) - parseFloat(String(b).replace(/,/g, ''))) : a.localeCompare(b, 'ar', { numeric: true }));
+        cbList.innerHTML = sorted.map(val => `<label class="popup-cb-item">
+              <input type="checkbox" class="popup-val-cb" value="${dtEsc(val)}" ${isOn(val) ? 'checked' : ''} onchange="updateSelectAllState()">
+              <span>${val === '' ? '(فارغ)' : dtEsc(val)}</span>
+            </label>`).join('');
+      }
+      updateSelectAllState();
     }
 
     // ── فلتر التاريخ زي الإكسيل: سنة ← شهر ← يوم
@@ -8666,29 +8666,9 @@ loadData(true);
       condOperator.value = existingCond.op;
       renderConditionInputs(colType, existingCond.val1, existingCond.val2);
 
-      let uniqueVals = new Set();
-      logsMasterData.forEach((row, idx) => {
-        const mapped = getLogsMapped(row, idx);
-        uniqueVals.add((mapped[colName] || '').toString().trim());
-      });
-
-      const cbList = document.getElementById('popupCheckboxList');
-      cbList.innerHTML = '';
-      document.getElementById('popupSearchInput').value = '';
-      document.getElementById('popupSelectAllCB').checked = true;
-
-      if (!logsActiveFilters[colName]) {
-        logsActiveFilters[colName] = {};
-        uniqueVals.forEach(v => { logsActiveFilters[colName][v] = true; });
-      }
-
-      cbList.innerHTML = Array.from(uniqueVals).sort().map(val => {
-        const isChecked = logsActiveFilters[colName][val] !== false;
-        return `<label class="popup-cb-item">
-            <input type="checkbox" class="popup-val-cb" value="${val}" ${isChecked ? 'checked' : ''} onchange="updateSelectAllState()">
-            <span>${val === '' ? '(فارغ)' : val}</span>
-          </label>`;
-      }).join('');
+      const logsRowsVis = popupRowsExcept((logsMasterData || []).slice().reverse().map((row, idx) => getLogsMapped(row, logsMasterData.length - idx)),
+        document.getElementById('logsGlobalSearch').value, logsActiveFilters, logsActiveConditions, (r, c) => r[c], logsNumericCols, logsDateCols, colName);
+      popupFillValues(colName, colType, logsRowsVis.map(r => r[colName]), logsActiveFilters);
 
       // Override popup ok button temporarily
       document.querySelector('.popup-btn-ok').onclick = function() { applyLogsPopupFilter(); };
@@ -11318,30 +11298,10 @@ loadData(true);
       condOperator.value = existingCond.op;
       renderConditionInputs(colType, existingCond.val1, existingCond.val2);
 
-      // ── بناء قائمة الـ checkboxes من القيم الفريدة ──
-      let uniqueVals = new Set();
-      payrollData.forEach(row => {
-        const v = (row[field] ?? '').toString().trim();
-        uniqueVals.add(v);
-      });
-
-      const cbList = document.getElementById('popupCheckboxList');
-      cbList.innerHTML = '';
-      document.getElementById('popupSearchInput').value = '';
-      document.getElementById('popupSelectAllCB').checked = true;
-
-      if (!prActiveFilters[colId]) {
-        prActiveFilters[colId] = {};
-        uniqueVals.forEach(v => { prActiveFilters[colId][v] = true; });
-      }
-
-      cbList.innerHTML = Array.from(uniqueVals).sort().map(val => {
-        const isChecked = prActiveFilters[colId][val] !== false;
-        return `<label class="popup-cb-item">
-            <input type="checkbox" class="popup-val-cb" value="${val}" ${isChecked ? 'checked' : ''} onchange="updateSelectAllState()">
-            <span>${val === '' ? '(فارغ)' : val}</span>
-          </label>`;
-      }).join('');
+      // ── القيم من الصفوف الظاهرة بس (بعد البحث وفلاتر الأعمدة التانية) ──
+      const prRowsVis = popupRowsExcept((payrollData || []).slice(), document.getElementById('payrollGlobalSearch')?.value || '',
+        prActiveFilters, prActiveConditions, (r, c) => r[prFieldMap[c]], prNumericCols, prDateCols, colId);
+      popupFillValues(colId, colType, prRowsVis.map(r => r[field]), prActiveFilters);
 
       // ── تحويل زر OK لاستخدام applyPopupFilter المشترك ──
       document.querySelector('.popup-btn-ok').onclick = function() { applyPopupFilter(); };
