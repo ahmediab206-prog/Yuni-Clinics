@@ -3542,7 +3542,7 @@ loadData(true);
               <div class="cx-field"><label for="coCalc">طريقة الحساب</label><select id="coCalc" onchange="coCalcChg()"><option value="Percent">نسبة %</option><option value="Fixed">مبلغ لكل جلسة</option><option value="FixedQty">مبلغ لكل وحدة (نبضة)</option></select></div>
               <div class="cx-field co-pct"><label for="coBasis">من</label><select id="coBasis"><option value="Net">صافي سعر الصنف (Net Total)</option><option value="Price">السعر الأساسي</option></select></div>
               <div class="cx-field co-pct"><label for="coDeduct">بعد خصم</label><select id="coDeduct"><option value="None">بدون خصم</option><option value="Direct">التكلفة المباشرة</option><option value="Total">إجمالي التكلفة (مباشرة + إدارية)</option></select></div>
-              <div class="cx-field"><label for="coValue" id="coValueLbl">النسبة %</label><input type="number" id="coValue" min="0" step="0.01" placeholder="مثال: 5"></div>
+              <div class="cx-field"><label for="coValue" id="coValueLbl">النسبة %</label><input type="number" id="coValue" min="0" step="any" placeholder="مثال: 5 أو 0.1125"></div>
             </div>
             <div class="modal-error-msg" id="coAddErr"></div>
             <div class="modal-actions-row">
@@ -14127,6 +14127,7 @@ loadData(true);
     const CO = { tab: 'Res', from: '', to: '', res: [], canAdjust: false, rul: null, emps: new Set(), cats: new Set(), items: new Set(), addCats: new Set(), addSvcs: new Set(), sel: new Set(), loading: 0, inited: false };
     const CO_ROLES = { Exec: 'اللي اشتغل', Doctor: 'الدكتور', Specialist: 'الأخصائي', Persuasion: 'الإقناع' };
     function coM(n) { return (Math.round((Number(n) || 0) * 100) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+    function coM4(n) { return (Math.round((Number(n) || 0) * 10000) / 10000).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 4 }); }   // قيمة التعاقد: لحد 4 أرقام
     function coCan(sub, act) { return canSub('Commissions', sub, act); }
     function coInit() {
       const okR = coCan('Results', 'view'), okC = coCan('Rules', 'view');
@@ -14321,8 +14322,8 @@ loadData(true);
     function coExample(r) {   // العمولة على السعر الحالي للصنف (سطر واحد بكمية 1)
       const s = coSvc(r.serviceId); if (!s || s.price === '') return '—';
       const price = Number(s.price) || 0, d = Number(s.cost) || 0, a = Number(s.adminCost) || 0;
-      if (r.calc === 'Fixed') return coM(r.value) + '<div class="cc-sub">لكل جلسة</div>';
-      if (r.calc === 'FixedQty') return coM(r.value) + '<div class="cc-sub">لكل وحدة</div>';
+      if (r.calc === 'Fixed') return coM4(r.value) + '<div class="cc-sub">لكل جلسة</div>';
+      if (r.calc === 'FixedQty') return coM4(r.value) + '<div class="cc-sub">لكل وحدة</div>';
       const on = price - (r.deduct === 'Direct' ? d : r.deduct === 'Total' ? d + a : 0);
       return coM(on * (Number(r.value) || 0) / 100) + '<div class="cc-sub">من ' + coM(on) + '</div>';
     }
@@ -14345,7 +14346,7 @@ loadData(true);
           + '<td><select data-f="calc" onchange="coRulEdit(this)"' + dis + '>' + opt({ Percent: 'نسبة %', Fixed: 'لكل جلسة', FixedQty: 'لكل وحدة (نبضة)' }, r.calc) + '</select></td>'
           + '<td><select data-f="basis" onchange="coRulEdit(this)"' + dis + (pct ? '' : ' disabled') + '>' + opt({ Net: 'الصافي', Price: 'الأساسي' }, r.basis) + '</select></td>'
           + '<td><select data-f="deduct" onchange="coRulEdit(this)"' + dis + (pct ? '' : ' disabled') + '>' + opt({ None: 'بدون', Direct: 'التكلفة المباشرة', Total: 'إجمالي التكلفة' }, r.deduct) + '</select></td>'
-          + '<td><input type="number" min="0" step="0.01" data-f="value" value="' + r.value + '" onchange="coRulEdit(this)"' + dis + '>' + (pct ? ' %' : '') + '</td>'
+          + '<td><input type="number" min="0" step="any" data-f="value" value="' + r.value + '" onchange="coRulEdit(this)"' + dis + '>' + (pct ? ' %' : '') + '</td>'
           + '<td>' + coExample(r) + '</td>'
           + '<td>' + (del ? '<button class="cx-del" title="شيل الصنف من التعاقد" onclick="coDelRules([\'' + esc(r.id) + '\'])"><i class="fas fa-trash"></i></button>' : '') + '</td></tr>';
       }).join('') : '<tr><td colspan="11" style="text-align:center; padding:24px; color:#999;">مفيش أصناف في تعاقده — ضيف تصنيف أو أصناف من فوق</td></tr>';
