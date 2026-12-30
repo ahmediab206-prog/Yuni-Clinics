@@ -3120,11 +3120,11 @@ loadData(true);
             <div class="extras-grid">
               <div class="payment-field">
                 <label>خدمة أخرى / إضافية <span class="sub-note">(Extra)</span></label>
-                <input type="number" id="extraFee" class="calc-input" min="0" placeholder="0" value="0">
+                <input type="number" step="any" id="extraFee" class="calc-input" min="0" placeholder="0" value="0">
               </div>
               <div class="payment-field">
                 <label>قيمة الخصم <span class="sub-note">(Discount)</span></label>
-                <input type="number" id="discount" class="calc-input" min="0" placeholder="0" value="0">
+                <input type="number" step="any" id="discount" class="calc-input" min="0" placeholder="0" value="0">
               </div>
               <div class="payment-field">
                 <label>الملاحظات (Notes)</label>
@@ -3138,19 +3138,19 @@ loadData(true);
             <div class="payment-grid">
               <div class="payment-field">
                 <label>نقدي (Cash)</label>
-                <input type="number" id="payCash" class="calc-input pay-part" placeholder="0" value="0">
+                <input type="number" step="any" id="payCash" class="calc-input pay-part" placeholder="0" value="0">
               </div>
               <div class="payment-field">
                 <label>محفظة إلكترونية (Wallet)</label>
-                <input type="number" id="payWallet" class="calc-input pay-part" placeholder="0" value="0">
+                <input type="number" step="any" id="payWallet" class="calc-input pay-part" placeholder="0" value="0">
               </div>
               <div class="payment-field">
                 <label>انستاباي (InstaPay)</label>
-                <input type="number" id="payInsta" class="calc-input pay-part" placeholder="0" value="0">
+                <input type="number" step="any" id="payInsta" class="calc-input pay-part" placeholder="0" value="0">
               </div>
               <div class="payment-field">
                 <label>POS (فيزا / ماكينة)</label>
-                <input type="number" id="payPOS" class="calc-input pay-part" placeholder="0" value="0">
+                <input type="number" step="any" id="payPOS" class="calc-input pay-part" placeholder="0" value="0">
               </div>
             </div>
           </div>
@@ -6678,20 +6678,20 @@ loadData(true);
             </select>
           </td>
           <td style="text-align:center;">
-            <input type="number" inputmode="numeric" class="cart-qty-input${item.qty < 0 ? ' neg' : ''}" step="1" value="${item.qty}" title="${item.qty < 0 ? 'كمية بالسالب = مرتجع' : 'الكمية'}"
+            <input type="number" inputmode="decimal" class="cart-qty-input${item.qty < 0 ? ' neg' : ''}" step="any" value="${item.qty}" title="${item.qty < 0 ? 'كمية بالسالب = مرتجع' : 'الكمية'}"
               onfocus="this.select()" onwheel="this.blur()"
               onchange="updateCartField('${escCart(name)}','qty',this.value,true)"
               oninput="updateCartField('${escCart(name)}','qty',this.value)">
           </td>
           <td style="text-align:center; color:#555;">${item.price.toFixed(2)}</td>
           <td style="text-align:center;">
-            <input type="number" class="cart-adj-input" min="0" value="${item.lineDiscount || ''}"
+            <input type="number" step="any" class="cart-adj-input" min="0" value="${item.lineDiscount || ''}"
               placeholder="0"
               onchange="updateCartField('${escCart(name)}','lineDiscount',this.value)"
               oninput="updateCartField('${escCart(name)}','lineDiscount',this.value)">
           </td>
           <td style="text-align:center;">
-            <input type="number" class="cart-adj-input" min="0" value="${item.lineExtra || ''}"
+            <input type="number" step="any" class="cart-adj-input" min="0" value="${item.lineExtra || ''}"
               placeholder="0"
               onchange="updateCartField('${escCart(name)}','lineExtra',this.value)"
               oninput="updateCartField('${escCart(name)}','lineExtra',this.value)">
@@ -6716,7 +6716,7 @@ loadData(true);
       if (field === 'qty') {
         // وهو بيكتب: الخانة فاضية أو "-" لسه مكتملتش — مانغيرش اللي مكتوب، والحساب يفضل على آخر كمية صح
         const raw = String(val == null ? '' : val).trim();
-        const q = Math.round(parseFloat(raw));
+        const q = Math.round(parseFloat(raw) * 100) / 100;   // الكسور مقبولة (لحد رقمين بعد العلامة)
         if (raw === '' || raw === '-' || isNaN(q) || q === 0) {
           if (!done) return;
           item.qty = item.qty || 1;
@@ -6726,7 +6726,7 @@ loadData(true);
         if (inp) {
           inp.classList.toggle('neg', item.qty < 0); row0.classList.toggle('cart-row-neg', item.qty < 0);
           inp.title = item.qty < 0 ? 'كمية بالسالب = مرتجع' : 'الكمية';
-          if (done && String(item.qty) !== raw) inp.value = item.qty;   // لما يخلص: نعرض الكمية اللي اتحسبت فعلاً (2.5 ← 3)
+          if (done && parseFloat(raw) !== item.qty) inp.value = item.qty;   // لما يخلص: نعرض الكمية اللي اتحسبت فعلاً
         }
       } else if (field === 'staffName') {
         item.staffName = val;
@@ -10354,7 +10354,7 @@ loadData(true);
             </select>
           </td>
           <td>
-            <input type="number" inputmode="decimal" class="cart-qty-input" value="${row.qty}" step="0.01" onfocus="this.select()" onwheel="this.blur()"
+            <input type="number" inputmode="decimal" class="cart-qty-input" value="${row.qty}" step="any" onfocus="this.select()" onwheel="this.blur()"
               oninput="if (this.value.trim() === '' || this.value.trim() === '-') return; editServiceRows[${idx}].qty = parseFloat(this.value)||1; this.classList.toggle('neg', editServiceRows[${idx}].qty < 0); recalcEditSummary(); updateEditRowTotal(this.closest('tr'), ${idx});"
               onchange="if (!(parseFloat(this.value))) this.value = editServiceRows[${idx}].qty;">
           </td>
