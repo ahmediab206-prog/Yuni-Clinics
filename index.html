@@ -984,6 +984,18 @@
     @keyframes wlUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
     @keyframes wlPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
     @media (max-width: 500px) { #welcomeScreen .wl-logo { font-size: 44px; } #welcomeScreen h2 { font-size: 22px; } }
+    #ysWrap { position: relative; margin-inline-start: auto; margin-inline-end: 8px; flex-shrink: 0; }
+    #ysBtn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border-color); background: #FAF8F5; color: var(--primary-green); cursor: pointer; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; }
+    #ysBtn:hover { background: var(--light-green); border-color: var(--primary-green); }
+    #ysBtn.playing i { animation: ysPulse 1.2s ease-in-out infinite; }
+    #ysBtn.muted { color: #aaa; }
+    @keyframes ysPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.18); } }
+    #ysPop { display: none; position: absolute; top: 46px; inset-inline-end: 0; z-index: 3000; background: #fff; border: 1.5px solid var(--border-color); border-radius: 12px; padding: 10px 12px; box-shadow: 0 10px 28px rgba(24,66,50,.18); }
+    #ysPop.open { display: block; }
+    #ysPop .ys-row { display: flex; align-items: center; gap: 10px; direction: ltr; }
+    #ysPlay { width: 34px; height: 34px; border-radius: 50%; border: 0; background: var(--primary-green); color: #fff; cursor: pointer; flex: none; }
+    #ysVol { width: 150px; accent-color: var(--primary-green); }
+    #ysVolTxt { min-width: 38px; font-weight: 800; color: var(--primary-green); font-size: 13px; text-align: center; }
     #refreshBtn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border-color); background: #FAF8F5; color: var(--primary-green); cursor: pointer; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; margin-inline-start: auto; margin-inline-end: 8px; flex-shrink: 0; }
     #refreshBtn:hover { background: var(--light-green); border-color: var(--primary-green); }
     #refreshBtn:disabled { opacity: .6; cursor: wait; }
@@ -1425,6 +1437,17 @@
       </div>
     </div>
 
+    <!-- الأغنية: بتشتغل بعد تسجيل الدخول — الملف yuni-song.mp3 جنب الصفحة على GitHub -->
+    <div id="ysWrap" style="display:none;">
+      <button type="button" id="ysBtn" onclick="ysTogglePop(event)" title="الأغنية" aria-label="الأغنية"><i class="fas fa-music"></i></button>
+      <div id="ysPop" onclick="event.stopPropagation()">
+        <div class="ys-row">
+          <button type="button" id="ysPlay" onclick="ysPlayPause()" title="تشغيل / إيقاف"><i class="fas fa-pause"></i></button>
+          <input type="range" id="ysVol" min="0" max="100" step="5" value="20" oninput="ysSetVol(this.value)" aria-label="الصوت">
+          <span id="ysVolTxt">20%</span>
+        </div>
+      </div>
+    </div>
     <button type="button" id="refreshBtn" onclick="refreshSite()" title="تحديث البيانات" aria-label="تحديث البيانات"><i class="fas fa-sync-alt"></i></button>
     <button type="button" id="publicLoginBtn" onclick="openStaffLogin()"><i class="fas fa-user-lock"></i> دخول الموظفين</button>
     <div class="user-profile-bar" id="mainUserBar">
@@ -6260,8 +6283,69 @@ loadData(true);
       if (first) { preloadDataSheet(); preloadClientsSheet(); }
       switchPage(firstOrdered || 'pageCatalog');
       loadCatalog();   // بيانات الكتالوج بصلاحيات الموظف (أسعار التيم، الخدمات المخفية...)
+      ysStart();       // الأغنية
     }
+
+    // ══ الأغنية بعد تسجيل الدخول ══════════════════════════════
+    // الملف: yuni-song.mp3 في نفس مكان الصفحة على GitHub. الصوت الافتراضي 20%،
+    // وكل جهاز بيفتكر الصوت اللي اختاره ولو قفلها.
+    const YS_URL = 'yuni-song.mp3', YS_VOL_KEY = 'yuni_song_vol', YS_OFF_KEY = 'yuni_song_off';
+    let ysAudio = null, ysWaiting = false;
+    function ysPref(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch (_) { return d; } }
+    function ysSave(k, v) { try { localStorage.setItem(k, v); } catch (_) {} }
+    function ysUi() {
+      const on = ysAudio && !ysAudio.paused;
+      const btn = document.getElementById('ysBtn'), pl = document.getElementById('ysPlay');
+      btn.classList.toggle('playing', !!on); btn.classList.toggle('muted', !on);
+      btn.title = on ? 'الأغنية شغالة — دوس للتحكم' : 'الأغنية واقفة — دوس للتحكم';
+      pl.innerHTML = on ? '<i class="fas fa-pause"></i>' : '<i class="fas fa-play"></i>';
+      const v = Math.round((ysAudio ? ysAudio.volume : 0.2) * 100);
+      document.getElementById('ysVol').value = v; document.getElementById('ysVolTxt').textContent = v + '%';
+    }
+    function ysStart() {
+      const wrap = document.getElementById('ysWrap'); if (!wrap) return;
+      // الزرار جنب زرار الثيم والتحديث
+      const xm = document.getElementById('xmToggle'), rf = document.getElementById('refreshBtn');
+      if (xm) { wrap.after(xm); xm.style.marginInlineStart = '0'; }
+      if (rf) rf.style.marginInlineStart = '0';
+      if (!ysAudio) {
+        ysAudio = new Audio(YS_URL);
+        ysAudio.loop = true; ysAudio.preload = 'auto';
+        ysAudio.volume = Math.min(1, Math.max(0, (parseFloat(ysPref(YS_VOL_KEY, '20')) || 0) / 100));
+        ysAudio.addEventListener('error', () => { wrap.style.display = 'none'; });   // الملف مش مرفوع ← الزرار يختفي
+        ysAudio.addEventListener('play', ysUi); ysAudio.addEventListener('pause', ysUi);
+      }
+      wrap.style.display = '';
+      ysUi();
+      if (ysPref(YS_OFF_KEY, '0') === '1') return;   // قفلها قبل كده
+      ysTryPlay();
+    }
+    // المتصفح ممكن يمنع الصوت قبل أي ضغطة (لما الصفحة تفتح وهو داخل من قبل) — نستنى أول ضغطة
+    function ysTryPlay() {
+      if (!ysAudio) return;
+      ysAudio.play().then(ysUi).catch(() => {
+        if (ysWaiting) return; ysWaiting = true;
+        const go = () => { ysWaiting = false; document.removeEventListener('pointerdown', go, true); document.removeEventListener('keydown', go, true);
+          if (ysPref(YS_OFF_KEY, '0') !== '1' && ysAudio && ysAudio.paused) ysAudio.play().then(ysUi).catch(() => {}); };
+        document.addEventListener('pointerdown', go, true); document.addEventListener('keydown', go, true);
+      });
+    }
+    function ysPlayPause() {
+      if (!ysAudio) return;
+      if (ysAudio.paused) { ysSave(YS_OFF_KEY, '0'); ysAudio.play().then(ysUi).catch(() => {}); }
+      else { ysSave(YS_OFF_KEY, '1'); ysAudio.pause(); }
+    }
+    function ysSetVol(v) {
+      v = Math.min(100, Math.max(0, parseInt(v) || 0));
+      if (ysAudio) ysAudio.volume = v / 100;
+      ysSave(YS_VOL_KEY, String(v));
+      document.getElementById('ysVolTxt').textContent = v + '%';
+    }
+    function ysTogglePop(e) { e.stopPropagation(); document.getElementById('ysPop').classList.toggle('open'); ysUi(); }
+    document.addEventListener('click', () => { const p = document.getElementById('ysPop'); if (p) p.classList.remove('open'); });
+    function ysStop() { if (ysAudio) { ysAudio.pause(); ysAudio.currentTime = 0; } const w = document.getElementById('ysWrap'); if (w) w.style.display = 'none'; }
     async function logoutUser() {
+      ysStop();
       try { await apiPost({action:'logout'}); }
       finally { sessionStorage.removeItem('yuni_token'); sessionStorage.removeItem('yuni_user'); sessionStorage.removeItem('yuni_role'); try { localStorage.removeItem('yuni_svc_catalog'); } catch (_) {} location.hash = ''; location.reload(); }
     }
