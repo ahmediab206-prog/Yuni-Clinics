@@ -6245,11 +6245,11 @@ loadData(true);
         if (result.status !== 'success') throw new Error(result.message);
         sessionStorage.setItem('yuni_token',result.token);
         document.getElementById('loginPass').value = '';
-        showMainApp(result.user);
+        showMainApp(result.user, true);
       } catch (err) { error.innerText = err.message || 'تعذر الاتصال بالسيرفر'; error.style.display = 'block'; }
       finally { btn.disabled = false; btn.innerText = 'دخول'; }
     });
-    function showMainApp(user) {
+    function showMainApp(user, fromLogin) {
       authUser = user;
       sessionStorage.setItem('yuni_user',user.name);
       document.getElementById('loginOverlay').style.display = 'none';
@@ -6285,7 +6285,7 @@ loadData(true);
       switchPage(firstOrdered || 'pageCatalog');
       loadCatalog();   // بيانات الكتالوج بصلاحيات الموظف (أسعار التيم، الخدمات المخفية...)
       // رسالة السنة الجديدة — والأغنية تبدأ مع "Happy New Year" لو الرسالة هتظهر
-      const nyNow = typeof nyShouldShow === 'function' && nyShouldShow(user.name);
+      const nyNow = typeof nyShouldShow === 'function' && nyShouldShow(user.name, fromLogin);
       ysStart(nyNow);
       if (nyNow) { window.nyOnFinal = () => { if (ysPref(YS_OFF_KEY, '0') !== '1') ysTryPlay(); }; setTimeout(() => nyShowFor(user.name), 400); }
     }
@@ -16849,24 +16849,18 @@ loadData(true);
   }
 })();
 
-  // مرة واحدة لكل موظف في السنة (على الجهاز ده) — من 31/12 لحد 3/1. للتجربة في أي وقت: افتح الموقع بـ ?ny=1
+  // مع كل تسجيل دخول من 31/12 لحد 3/1 (مش مع تحديث الصفحة وهو داخل). للتجربة في أي وقت: افتح الموقع بـ ?ny=1
   const NY_KEY = 'yuni_ny_letter_';
   function nyActiveNow() {
     const d = new Date(), m = d.getMonth(), day = d.getDate();
     return (m === 11 && day === 31) || (m === 0 && day <= 3);
   }
-  window.nyShouldShow = function (name) {
+  window.nyShouldShow = function (name, fromLogin) {
     if (/[?&]ny=1\b/.test(location.search)) return true;
     let gOff = false; try { gOff = localStorage.getItem('yuni_xmas_global_off') === '1'; } catch (_) {}
-    if (gOff || !nyActiveNow() || !name) return false;
-    const y = new Date().getMonth() === 11 ? new Date().getFullYear() + 1 : new Date().getFullYear();
-    try { return localStorage.getItem(NY_KEY + y + '_' + String(name).toLowerCase()) !== '1'; } catch (_) { return true; }
+    return !!(fromLogin && name && !gOff && nyActiveNow());
   };
-  window.nyShowFor = function (name) {
-    const y = new Date().getMonth() === 11 ? new Date().getFullYear() + 1 : new Date().getFullYear();
-    window.nyOnClose = function () { try { localStorage.setItem(NY_KEY + y + '_' + String(name).toLowerCase(), '1'); } catch (_) {} };
-    nyOpen(name);
-  };
+  window.nyShowFor = function (name) { window.nyOnClose = null; nyOpen(name); };
 </script>
 </body>
 </html>
