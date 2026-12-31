@@ -984,7 +984,8 @@
     @keyframes wlUp { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
     @keyframes wlPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.05); } }
     @media (max-width: 500px) { #welcomeScreen .wl-logo { font-size: 44px; } #welcomeScreen h2 { font-size: 22px; } }
-    #ysWrap { position: relative; margin-inline-start: auto; margin-inline-end: 8px; flex-shrink: 0; }
+    #ysWrap { position: relative; z-index: 6; margin-inline-start: auto; margin-inline-end: 8px; flex-shrink: 0; }
+    #refreshBtn, #xmToggle { position: relative; z-index: 6; }
     #ysBtn { width: 38px; height: 38px; border-radius: 10px; border: 1px solid var(--border-color); background: #FAF8F5; color: var(--primary-green); cursor: pointer; font-size: 15px; display: inline-flex; align-items: center; justify-content: center; }
     #ysBtn:hover { background: var(--light-green); border-color: var(--primary-green); }
     #ysBtn.playing i { animation: ysPulse 1.2s ease-in-out infinite; }
@@ -6320,6 +6321,7 @@ loadData(true);
       }
       wrap.style.display = '';
       ysUi();
+      requestAnimationFrame(hdrPlaceDeco); setTimeout(hdrPlaceDeco, 800);
       if (ysPref(YS_OFF_KEY, '0') === '1' || holdPlay) return;   // قفلها قبل كده — أو مستنية رسالة السنة الجديدة
       ysTryPlay();
     }
@@ -6346,6 +6348,23 @@ loadData(true);
     }
     function ysTogglePop(e) { e.stopPropagation(); document.getElementById('ysPop').classList.toggle('open'); ysUi(); }
     document.addEventListener('click', () => { const p = document.getElementById('ysPop'); if (p) p.classList.remove('open'); });
+    // رجل التلج في الهيدر: يقف بعد آخر زرار بدل ما يغطي عليه (ويستخبى لو مفيش مكان قبل العنوان)
+    function hdrPlaceDeco() {
+      const h = document.getElementById('mainHeader'), s = h && h.querySelector('.xm-snowman');
+      if (!s || !s.getClientRects().length) return;
+      const hr = h.getBoundingClientRect(); let edge = 0;
+      h.querySelectorAll('button, #ysWrap, #currentUserDisplay, a').forEach(el => {
+        const r = el.getBoundingClientRect();
+        if (!r.width || el.closest('.xm-title') || r.left > hr.left + hr.width / 2) return;
+        edge = Math.max(edge, r.right);
+      });
+      if (!edge) return;
+      const left = edge - hr.left + 14;
+      s.style.left = left + 'px';
+      const t = h.querySelector('.xm-title'), tl = t && t.getClientRects().length ? t.getBoundingClientRect().left - hr.left : hr.width / 2;
+      s.style.visibility = (left + s.getBoundingClientRect().width > tl - 6) ? 'hidden' : '';
+    }
+    window.addEventListener('resize', () => requestAnimationFrame(hdrPlaceDeco));
     function ysStop() { if (ysAudio) { ysAudio.pause(); ysAudio.currentTime = 0; } const w = document.getElementById('ysWrap'); if (w) w.style.display = 'none'; }
     async function logoutUser() {
       ysStop();
